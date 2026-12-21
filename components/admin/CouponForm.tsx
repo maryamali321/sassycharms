@@ -15,6 +15,7 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
   const [discountType, setDiscountType] = useState<'percent' | 'fixed'>(coupon?.discountType ?? 'percent');
   const [value, setValue] = useState(coupon?.value?.toString() ?? '');
   const [active, setActive] = useState(coupon?.active ?? true);
+  const [showInBanner,setShowInBanner]=useState(coupon?.showInBanner ?? false);
   const [minOrderAmount, setMinOrderAmount] = useState(coupon?.minOrderAmount?.toString() ?? '');
   const [expiresAt, setExpiresAt] = useState(coupon?.expiresAt?.slice(0, 10) ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +31,7 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
       discountType,
       value: Number(value),
       active,
+      showInBanner,
       minOrderAmount: minOrderAmount === '' ? null : Number(minOrderAmount),
       expiresAt,
     };
@@ -113,6 +115,10 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
             <input type="checkbox" aria-label="Active discount" checked={active} onChange={(e) => setActive(e.target.checked)} />
             <span className="admin-switch-track" />
           </label>
+        </div>
+        <div className="admin-toggle-row">
+          <div><p className="admin-toggle-row-label">Show in website bar</p><p className="admin-hint">Advertise this code above the navbar. Only active, unexpired codes appear. If several are selected, the most recently updated eligible code appears.</p></div>
+          <label className="admin-switch"><input type="checkbox" aria-label="Show coupon in website bar" checked={showInBanner} onChange={event=>setShowInBanner(event.target.checked)} /><span className="admin-switch-track" /></label>
         </div>
       </div>
 

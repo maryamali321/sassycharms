@@ -21,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
   if(duplicate)return NextResponse.json({message:'That discount code already exists.'},{status:409});
   const result = await db
     .collection('coupons')
-    .findOneAndUpdate({ _id: new ObjectId(id) }, { $set: update }, { returnDocument: 'after' });
+    .findOneAndUpdate({ _id: new ObjectId(id) }, { $set: {...update,updatedAt:new Date().toISOString()} }, { returnDocument: 'after' });
 
   if (!result) return NextResponse.json({ message: 'Coupon not found.' }, { status: 404 });
   return NextResponse.json({ ...result, _id: result._id.toString() });

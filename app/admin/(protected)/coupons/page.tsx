@@ -38,6 +38,7 @@ export default async function AdminCouponsPage() {
               <th>Min Order</th>
               <th>Expires</th>
               <th>Active</th>
+              <th>Website bar</th>
               <th></th>
             </tr>
           </thead>
@@ -57,6 +58,7 @@ export default async function AdminCouponsPage() {
                     <AdminBadge tone="yes">Yes</AdminBadge>
                   )}
                 </td>
+                <td><AdminBadge tone={coupon.showInBanner?'yes':'no'}>{coupon.showInBanner?'Selected':'No'}</AdminBadge></td>
                 <td className="admin-table-actions">
                   <Link href={`/admin/coupons/${coupon._id}/edit`}>
                     <IconPencil size={13} /> Edit
@@ -70,7 +72,7 @@ export default async function AdminCouponsPage() {
             ))}
             {coupons.length === 0 ? (
               <tr>
-                <td colSpan={6} className="admin-empty">
+                <td colSpan={7} className="admin-empty">
                   No coupons yet.
                 </td>
               </tr>

@@ -1,18 +1,14 @@
-/* ===== ANNOUNCEMENT BAR ===== */
-.announcement-bar {
-  background: var(--burgundy);
-  color: var(--creme);
-  text-align: center;
-  padding: 10px 12px;
-  font-size: 14px;
-  letter-spacing: 0.14em;
-  font-family: var(--font-sans);
-  font-weight: 500;
-}
 
-@media (min-width: 480px) {
-  .announcement-bar {
-    padding: 10px 16px;
-    font-size: 14px;
-  }
-}
+/* The announcement is opt-in, database-backed and above every storefront header. */
+.announcement-bar { position:fixed; inset:0 0 auto; z-index:1500; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 12px; padding:5px 16px; min-height:38px; background:#eac5d2; color:var(--burgundy); border-bottom:1px solid #b77b8c35; font:500 13px/1.35 var(--font-sans); text-align:center; }
+.announcement-code { display:inline-flex; align-items:center; gap:8px; min-height:30px; padding:4px 10px; border:1px dashed #8f4b60; border-radius:6px; background:#fff6f850; color:var(--burgundy); font:600 13px var(--font-sans); cursor:pointer; }
+.announcement-code:focus-visible { outline:2px solid var(--burgundy); outline-offset:2px; }
+.announcement-code { max-width:100%; overflow-wrap:anywhere; }
+.announcement-expiry { font-size:12px; }
+body { padding-top:var(--announcement-height,0px); }
+:root :is(.ip-nav,.sc-nav,.sr-nav) { top:var(--announcement-height,0px); }
+/* Shop has its own overflow container; body spacing already clears the bar. */
+:root .sc-shop .sc-nav { top:0; }
+:root .sr-root,:root .sr-info-panel { top:var(--announcement-height,0px); }
+:root .sr-counter { margin-top:var(--announcement-height,0px); }
+@media(max-width:767px) { .announcement-bar { gap:3px 8px; padding:4px 10px; font-size:12px; } .announcement-code { min-height:32px; font-size:12px; } .announcement-expiry { font-size:11px; } }

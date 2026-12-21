@@ -19,6 +19,8 @@ Checkout saves Pending/Unpaid orders with server-validated prices, stock, varian
 
 Gifting Studio initially shows Coming Soon and blocks purchasing in both the UI and server-side order transaction. Images, optional video and future availability are managed under `/admin/gifting`.
 
+Under Admin → Discount Codes, enable **Show in website bar** to advertise a coupon above the storefront navbar. The latest selected active, unexpired code appears with its discount, minimum spend, expiry and a copy button. Other active/private codes remain unadvertised. Expired, disabled or unavailable promotions hide automatically.
+
 ## Checks
 
 - `npm run build` — production build and TypeScript.

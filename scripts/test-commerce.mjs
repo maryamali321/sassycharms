@@ -9,6 +9,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { verifyAdminFlow } from './verify-admin-flow.mjs';
 import { verifyGiftingFlow } from './verify-gifting-flow.mjs';
+import {verifyCouponAnnouncementFlow} from './verify-coupon-announcement-flow.mjs';
 
 const output=path.resolve('artifacts/commerce');await mkdir(output,{recursive:true});
 const checks=[];const pass=name=>{checks.push(name);console.log(`PASS ${name}`);};
@@ -118,6 +119,7 @@ try{
  await stranger.close();assert.deepEqual(pageErrors,[]);
  await verifyAdminFlow({browser,context,db,base,adminPassword,pass});
  await verifyGiftingFlow({browser,context,db,base,pass});
+ await verifyCouponAnnouncementFlow({browser,context,base,pass});
  await new Promise(resolve=>smtp.close(resolve));
  const failedMail=await request.post(`${base}/api/contact`,{data:contactBody});assert.equal(failedMail.status(),503);pass('Failed email transport returns failure, never fake success');
  // Verify removal of demo data against only the disposable local test DB.

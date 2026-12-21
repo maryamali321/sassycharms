@@ -25,6 +25,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: `Coupon "${code}" already exists.` }, { status: 409 });
   }
 
-  const result = await db.collection('coupons').insertOne(doc);
+  const result = await db.collection('coupons').insertOne({...doc,updatedAt:new Date().toISOString()});
   return NextResponse.json({ _id: result.insertedId.toString(), ...doc }, { status: 201 });
 }

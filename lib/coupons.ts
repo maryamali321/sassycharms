@@ -5,8 +5,9 @@ export type CouponDoc = {
   discountType: 'percent' | 'fixed';
   value: number;
   active?: boolean;
+  showInBanner?: boolean;
   minOrderAmount?: number;
-  expiresAt?: string;
+  expiresAt?: string | null;
 };
 
 export async function findCoupon(code: string): Promise<CouponDoc | null> {

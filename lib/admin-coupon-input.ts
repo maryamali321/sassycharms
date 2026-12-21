@@ -17,5 +17,5 @@ export function parseAdminCoupon(input:Record<string,unknown>):CouponDoc {
     if(/^\d{4}-\d{2}-\d{2}$/.test(raw) && date.toISOString().slice(0,10)!==raw)throw new Error('Choose a valid expiry date.');
     expiresAt=date.toISOString();
   }
-  return {code,discountType:discountType as CouponDoc['discountType'],value,active:input.active!==false,minOrderAmount,expiresAt};
+  return {code,discountType:discountType as CouponDoc['discountType'],value,active:input.active!==false,showInBanner:input.showInBanner===true,minOrderAmount,expiresAt};
 }
