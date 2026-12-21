@@ -331,6 +331,8 @@ export default function ShopExperience({ products,giftingSettings=GIFTING_DEFAUL
   const [search,      setSearch]      = useState('');
   const [panelOpen,   setPanelOpen]   = useState(false);
   const [favPanelOpen,setFavPanelOpen]= useState(false);
+  const showFavourites=favPanelOpen || searchParams.get('saved')==='1';
+  function closeFavourites(){setFavPanelOpen(false);const url=new URL(window.location.href);url.searchParams.delete('saved');window.history.replaceState(null,'',url.pathname+url.search);}
 
   const { count }                     = useCart();
   const { favIds, toggle: toggleFav, count: favCount } = useFavourites();
@@ -503,7 +505,7 @@ export default function ShopExperience({ products,giftingSettings=GIFTING_DEFAUL
       </div>
 
       <FavPanel
-        open={favPanelOpen} onClose={() => setFavPanelOpen(false)}
+        open={showFavourites} onClose={closeFavourites}
         products={visibleProducts} favIds={favIds} onToggleFav={handleToggleFav}
       />
 

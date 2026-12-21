@@ -69,6 +69,12 @@ export default function Footer({ simple = false }: { simple?: boolean }) {
           </div>
         </div>
 
+        <div className="footer-mobile-links">
+          <details><summary>Explore</summary><div><Link href="/shop">Shop all</Link><Link href="/about">Our story</Link><Link href="/shop?category=gifting-studio">Gifting Studio</Link></div></details>
+          <details><summary>Here to help</summary><div><Link href="/track">Track your order</Link><Link href="/contact">Contact us</Link><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></details>
+          <details><summary>Say hello</summary><div><a href={BUSINESS.emailUrl}>{BUSINESS.email}</a><span>{BUSINESS.location}</span></div></details>
+        </div>
+
         {/* Copyright */}
         <div className="footer-bottom">
           <p>© 2026 · <strong>Sassy Charms</strong></p>

@@ -13,6 +13,7 @@ const LINKS = [
   { href:'/admin/gifting',label:'Gifting Studio',icon:IconBox },
   { href: '/admin/coupons', label: 'Coupons', icon: IconTag },
   { href: '/admin/orders', label: 'Orders', icon: IconReceipt },
+  { href:'/admin/reviews',label:'Reviews',icon:IconReceipt },
   { href: '/admin/connections', label: 'Connections', icon: IconDashboard },
 ];
 

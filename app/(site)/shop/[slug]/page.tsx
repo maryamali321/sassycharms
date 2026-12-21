@@ -9,6 +9,8 @@ import ProductDetail from '@/components/ProductDetail';
 import ProductCard from '@/components/ProductCard';
 import ProductPageHeader from '@/components/ProductPageHeader';
 import Footer from '@/components/Footer';
+import ProductReviews from '@/components/ProductReviews';
+import '@/styles/pages/product-reviews.css';
 
 type Params = Promise<{ slug: string }>;
 
@@ -97,6 +99,8 @@ export default async function ProductPage({ params }: { params: Params }) {
         <main className="pd-main">
           <ProductDetail product={product} />
         </main>
+
+        <ProductReviews key={product._id} productId={product._id} />
 
         {/* Related products */}
         {relatedProducts.length > 0 ? (
