@@ -12,10 +12,10 @@ import BrandLogo from './BrandLogo';
 import ExploreHero from './ExploreHero';
 import ShopFilterPopover from './ShopFilterPopover';
 import TrackOrderNavLink from './TrackOrderNavLink';
+import ShopSortControl, {type SortOption} from './ShopSortControl';
 import {GiftingFeature,GiftingBanner} from './GiftingFeature';
 import {GIFTING_DEFAULTS,isGiftingLocked,type GiftingSettings} from '@/lib/gifting-config';
 
-type SortOption = 'newest' | 'price-asc' | 'price-desc' | 'name-asc';
 
 /* ─── Favourites (localStorage) ─────────────────────────────── */
 
@@ -59,12 +59,6 @@ function useToast() {
 
 /* ─── Filter & Sort Panel ────────────────────────────────────── */
 
-const SORT_OPTS: { value: SortOption; label: string }[] = [
-  { value: 'newest',     label: 'Newest arrivals' },
-  { value: 'price-asc',  label: 'Price: Low to High' },
-  { value: 'price-desc', label: 'Price: High to Low' },
-  { value: 'name-asc',   label: 'Name: A–Z' },
-];
 
 function FavPanel({
   open, onClose, products, favIds, onToggleFav,
@@ -485,7 +479,7 @@ export default function ShopExperience({ products,giftingSettings=GIFTING_DEFAUL
               <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
-          <select className="se-sort" aria-label="Sort products" value={sort} onChange={event=>setSort(event.target.value as SortOption)}>{SORT_OPTS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>
+          <ShopSortControl value={sort} onChange={setSort} />
         </div>
 
         {/* ── Anchored filters / mobile bottom sheet ── */}
