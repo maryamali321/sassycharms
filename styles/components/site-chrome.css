@@ -64,3 +64,17 @@
  :root :is(.ip-nav,.sc-nav,.sr-nav) .site-track-link { padding-inline:0; }
  .site-track-icon { width:18px; height:18px; }
 }
+/* Mobile optical scale: lighter navigation, without shrinking tap height. */
+@media(max-width:767px) {
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-link,.sc-nav-link,.sr-nav-link) { display:inline-flex; align-items:center; min-height:44px; font-size:12.5px; font-weight:500; letter-spacing:.02em; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-links,.sc-nav-links,.sr-nav-links) { gap:12px; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-count,.sc-cart-count,.sr-cart-count) { font-size:11px; }
+ :root .footer.footer .footer-col :is(li,p,a) { font-size:14px; }
+ :root .footer.footer .footer-col h5 { font-size:12px; letter-spacing:.12em; }
+ :root .footer.footer .footer-tagline { font-size:12px; letter-spacing:.09em; }
+ :root .footer.footer .footer-bottom { font-size:12px; }
+}
+@media(max-width:360px) {
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-links,.sc-nav-links,.sr-nav-links) { gap:6px; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.brand-logo-img.brand-logo-img,.sr-logo-img.sr-logo-img) { width:36px!important; height:36px!important; }
+}

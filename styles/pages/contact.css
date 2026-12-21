@@ -105,3 +105,15 @@
   .ct-page .cf-success { min-height: 450px; }
 }
 @media (prefers-reduced-motion: reduce) { .ct-page *, .ct-page *::before, .ct-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+@media(max-width:767px) {
+ .ct-title { font-size:42px; }
+ .ct-eyebrow,.ct-page .cf-eyebrow { font-size:12px; letter-spacing:.12em; }
+ .ct-intro { font-size:15px; }
+ .ct-page .cf-heading { font-size:32px; }
+ .ct-page .cf-label { font-size:13px; letter-spacing:.08em; }
+ .ct-page .cf-radio { font-size:13px; min-height:44px; }
+ .ct-page .cf-submit { font-size:14px; letter-spacing:.1em; }
+ .ct-delivery { font-size:12px; letter-spacing:.07em; }
+ .ct-social,.ct-page .cf-sub { font-size:13px; }
+}

@@ -45,3 +45,17 @@
 .track-steps :is(.is-current,.is-done) .track-step-dot { color:#fff7fa; background:var(--burgundy); border-color:var(--burgundy); }
 @media(max-width:900px) { .track-page { gap:28px; padding-inline:28px; } .track-box { padding:26px; } }
 @media(max-width:700px) { .track-page { grid-template-columns:minmax(0,1fr); gap:28px; padding:38px 18px 50px; } .track-intro { text-align:center; } .track-intro h1 { font-size:48px; margin-bottom:18px; } .track-intro>p:not(.track-eyebrow) { margin-inline:auto; font-size:16px; } .track-art { width:180px; margin:0 auto 12px; } .track-art-note { margin-top:12px; font-size:20px; } .track-box { padding:26px 22px; border-radius:20px; } .track-box h2 { font-size:36px; } .track-eyebrow { font-size:14px; letter-spacing:.09em; } }
+
+@media(max-width:767px) {
+ .track-intro h1 { font-size:42px; }
+ .track-box h2 { font-size:32px; }
+ .track-eyebrow { font-size:12px; letter-spacing:.1em; }
+ .track-intro>p:not(.track-eyebrow),.track-form-intro { font-size:15px; }
+ .track-form label { font-size:13px; }
+ .track-form button { font-size:15px; }
+ .track-help,.track-location { font-size:13px; }
+ .track-guide { font-size:12px; }
+ .track-order-id,.track-status { font-size:12.5px; }
+ .track-result h3 { font-size:28px; }
+ .track-art-note { font-size:19px; }
+}

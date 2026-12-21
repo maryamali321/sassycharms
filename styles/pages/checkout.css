@@ -55,3 +55,13 @@
 @media(max-width:700px) { .co-layout { grid-template-columns:minmax(0,1fr); } .co-page { padding:30px 18px 45px; } .co-heading { padding-bottom:0; } .co-gift { position:relative; top:auto; right:auto; margin:3px auto 15px; } .co-product { grid-template-columns:57px minmax(0,1fr) auto; } .co-product>b { grid-column:auto; } .co-success-head h1 { font-size:42px; } }
 @media(max-width:350px) { .co-product { grid-template-columns:48px minmax(0,1fr); } .co-product>b { grid-column:2; } .co-product-image { width:48px; } .co-totals .co-total { font-size:16px; } }
 @media(prefers-reduced-motion:reduce) { .co-page *, .co-page *::after { animation:none!important; transition:none!important; } }
+
+@media(max-width:767px) {
+ .co-page { font-size:15px; }
+ .co-heading h1,.co-success-head h1 { font-size:40px; }
+ .co-page h2 { font-size:22px; }
+ .co-eyebrow { font-size:12px!important; letter-spacing:.1em; }
+ .co-form label { font-size:13px; }
+ .co-primary,.co-secondary { font-size:15px; }
+ .co-heading>p:last-child,.co-success-head>p { font-size:15px; }
+}

@@ -957,3 +957,12 @@
     transition: none !important;
   }
 }
+
+@media(max-width:767px) {
+ .pd-name { font-size:32px; }
+ .pd-eyebrow { font-size:12px; letter-spacing:.1em; }
+ .pd-description { font-size:15px; line-height:1.7; }
+ .pd-price { font-size:24px; }
+ .pd-price-old,.pd-price-save { font-size:13px; }
+ .pd-add-btn,.pd-sticky-bar-btn { font-size:14px; min-height:44px; }
+}

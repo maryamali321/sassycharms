@@ -32,6 +32,9 @@ img { max-width: 100%; display: block; }
 button, input, select, textarea { font-family: inherit; }
 input, select, textarea { font-size: 16px; }
 ul { list-style: none; }
+@media (max-width: 767px) {
+  :root { --font-size-base: 16px; }
+}
 
 .reveal-hidden {
   opacity: 0;
