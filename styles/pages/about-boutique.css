@@ -134,7 +134,7 @@
 }
 
 @media(max-width:767px) {
- .bt-welcome h1,.bt-story h2,.bt-wall-header h2,.bt-packaging h2 { font-size:40px; }
+ .bt-welcome h1,.bt-story h2,.bt-wall-header h2,.bt-packaging h2 { font-size:36px; }
  .bt-eyebrow,.bt-room-index,.bt-story-detail { font-size:12px; letter-spacing:.12em; }
  .bt-story-copy>p:not(.bt-eyebrow),.bt-wall-header>p:last-child { font-size:15px; }
  .bt-drawer-plaque,.bt-drawer-number,.bt-drawer-link { font-size:12px; }

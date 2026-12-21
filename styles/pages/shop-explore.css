@@ -90,12 +90,19 @@
 .se-filter-dialog :is(button,input):focus-visible { outline:2px solid var(--burgundy-soft); outline-offset:3px; }
 .se-filter-prices input:focus-visible { outline-offset:0; border-color:transparent; }
 @media(max-width:767px) {
- .se-hero h1 { font-size:42px; }
- .se-hero p { font-size:18px; }
- .sc-shop .sc-cat-btn { font-size:15px; }
+ .se-hero { height:150px; }
+ .se-hero-copy { padding:26px 20px; width:70%; }
+ .se-hero h1 { font-size:36px; font-weight:500; margin-bottom:12px; }
+ .se-hero p { font-size:16px; }
+ .sc-shop .sc-cat-btn { font-size:13.5px; min-height:34px; font-weight:500; }
  .se-soon { font-size:11px; }
- .se-product-count { font-size:16px; }
- .sc-shop .sc-ctrl-pill,.sc-shop .se-sort { font-size:15px; }
+ .se-product-count { font-size:14px; }
+ .sc-shop .sc-ctrl-pill,.sc-shop .se-sort { font-size:14px; }
+ .sc-shop .sc-search::placeholder { font-size:14px; letter-spacing:.02em; }
+ .sc-shop .sc-no-results { padding:48px 18px 56px; }
+ .sc-shop .sc-no-results-icon { font-size:32px; }
+ .sc-shop .sc-no-results-msg { font-size:17px; color:var(--burgundy-soft); }
+ .sc-shop .sc-no-results-hint { font-size:13px; color:var(--color-text-light); }
  .se-sort-options [role=option] { font-size:14px; }
  .sc-shop .sc-card-name { font-size:17px; }
  .sc-shop .sc-card-price { font-size:16px; }

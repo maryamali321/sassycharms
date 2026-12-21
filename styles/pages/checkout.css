@@ -58,7 +58,7 @@
 
 @media(max-width:767px) {
  .co-page { font-size:15px; }
- .co-heading h1,.co-success-head h1 { font-size:40px; }
+ .co-heading h1,.co-success-head h1 { font-size:36px; }
  .co-page h2 { font-size:22px; }
  .co-eyebrow { font-size:12px!important; letter-spacing:.1em; }
  .co-form label { font-size:13px; }

@@ -162,7 +162,7 @@
 @media (prefers-reduced-motion: reduce) { .cv-section *, .cv-section *::before, .cv-section *::after { animation: none !important; transition: none !important; } }
 
 @media(max-width:767px) {
- .cv-section .cv-heading { font-size:40px; }
+ .cv-section .cv-heading { font-size:36px; }
  .cv-heading-sub,.cv-empty-sub { font-size:15px; }
  .cv-eyebrow { font-size:12px; letter-spacing:.12em; }
  .cv-lahore,.cv-section .cv-row-price,.cv-summary-count { font-size:13px; }
