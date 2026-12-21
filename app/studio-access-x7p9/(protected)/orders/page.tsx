@@ -29,7 +29,7 @@ export default async function AdminOrdersPage({searchParams}:{searchParams:Promi
       <h1>Orders</h1>
 
       {!isMongoConfigured ? <p className="admin-warning">MONGODB_URI isn&apos;t set — no orders to show.</p> : null}
-      <form className="admin-toolbar" action="/admin/orders" method="get"><label>Search orders<input type="search" name="q" defaultValue={query} placeholder="Order ID, customer or phone" /></label><label>Status<select name="status" defaultValue={status}><option value="">All statuses</option>{ORDER_STATUSES.map(value=><option key={value} value={value}>{value.charAt(0).toUpperCase()+value.slice(1)}</option>)}</select></label><button className="admin-btn-secondary" type="submit">Filter</button>{(query || status)&&<Link href="/admin/orders">Reset</Link>}</form>
+      <form className="admin-toolbar" action="/studio-access-x7p9/orders" method="get"><label>Search orders<input type="search" name="q" defaultValue={query} placeholder="Order ID, customer or phone" /></label><label>Status<select name="status" defaultValue={status}><option value="">All statuses</option>{ORDER_STATUSES.map(value=><option key={value} value={value}>{value.charAt(0).toUpperCase()+value.slice(1)}</option>)}</select></label><button className="admin-btn-secondary" type="submit">Filter</button>{(query || status)&&<Link href="/studio-access-x7p9/orders">Reset</Link>}</form>
 
       <div className="admin-table-wrap">
         <table className="admin-table">
@@ -58,7 +58,7 @@ export default async function AdminOrdersPage({searchParams}:{searchParams:Promi
                 <td><OrderStatusSelect orderId={order._id} status={order.paymentStatus || 'unpaid'} field="paymentStatus" /></td>
                 <td>{new Date(order.createdAt).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})}</td>
                 <td className="admin-table-actions">
-                  <Link href={`/admin/orders/${order._id}`}>View Details</Link>
+                  <Link href={`/studio-access-x7p9/orders/${order._id}`}>View Details</Link>
                 </td>
               </tr>
             ))}

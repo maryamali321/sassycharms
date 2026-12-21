@@ -122,7 +122,7 @@ export default function ProductForm({ product }: { product?: Product }) {
         setError(data.message ?? 'Something went wrong.');
         return;
       }
-      router.push('/admin/products');
+      router.push('/studio-access-x7p9/products');
       router.refresh();
     } catch {
       setError('Something went wrong — please try again.');
@@ -136,7 +136,7 @@ export default function ProductForm({ product }: { product?: Product }) {
       <div className="admin-form-topbar">
         <h1>{isEdit ? 'Edit Product' : 'Add Product'}</h1>
         <div className="admin-form-topbar-actions">
-          <Link href="/admin/products" className="admin-btn-secondary">
+          <Link href="/studio-access-x7p9/products" className="admin-btn-secondary">
             Cancel
           </Link>
           <button type="submit" className="admin-btn-primary" disabled={submitting || uploading}>

@@ -27,7 +27,7 @@ export default function AdminLoginForm() {
         setError(data?.message ?? 'Login failed.');
         return;
       }
-      router.push('/admin');
+      router.push('/studio-access-x7p9');
       router.refresh();
     } catch {
       setError('Something went wrong — please try again.');

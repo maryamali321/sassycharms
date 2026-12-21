@@ -25,16 +25,16 @@ export async function verifyReviewsMobileFlow({browser,context,db,base,pass}){
  assert.equal((await context.request.patch(`${base}/api/admin/reviews/${review._id}`,{data:{status:'fake'}})).status(),400);
  pass('Review form persists pending submissions, validates input/origin, blocks spam, deduplicates retries and protects moderation');
 
- const admin=await context.newPage();await admin.goto(`${base}/admin/reviews`);let card=admin.locator('.admin-review').filter({hasText:input.name});await card.waitFor();await card.getByRole('button',{name:'Approve',exact:true}).click();await card.waitFor({state:'detached'});
+ const admin=await context.newPage();await admin.goto(`${base}/studio-access-x7p9/reviews`);let card=admin.locator('.admin-review').filter({hasText:input.name});await card.waitFor();await card.getByRole('button',{name:'Approve',exact:true}).click();await card.waitFor({state:'detached'});
  const feed=await(await guest.request.get(url)).json();assert.equal(feed.count,1);assert.equal(feed.average,4);assert.deepEqual(Object.keys(feed.reviews[0]).sort(),['id','name','rating','body','createdAt'].sort());
  await page.reload();await page.locator('.pr-card').filter({hasText:input.body}).waitFor();
- await admin.goto(`${base}/admin/reviews?status=approved`);await admin.locator('.admin-review').waitFor();
+ await admin.goto(`${base}/studio-access-x7p9/reviews?status=approved`);await admin.locator('.admin-review').waitFor();
  for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
   await page.setViewportSize({width,height});await admin.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);await page.addStyleTag({content:'nextjs-portal{display:none!important}'});await admin.addStyleTag({content:'nextjs-portal{display:none!important}'});
   await page.locator('.product-reviews').evaluate(async element=>{element.scrollIntoView({block:'start',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});await page.locator('.product-reviews').screenshot({path:`${output}/product-reviews-${name}.png`});await admin.screenshot({path:`${output}/admin-reviews-${name}.png`,fullPage:true});
  }
  await admin.locator('.admin-review').getByRole('button',{name:'Hide',exact:true}).click();await admin.locator('.admin-review').waitFor({state:'detached'});assert.equal((await(await guest.request.get(url)).json()).count,0);
- await admin.goto(`${base}/admin/reviews?status=hidden`);admin.on('dialog',dialog=>dialog.accept());await admin.locator('.admin-review').getByRole('button',{name:'Delete',exact:true}).click();await admin.locator('.admin-review').waitFor({state:'detached'});assert.equal(await db.collection('reviews').findOne({_id:review._id}),null);await admin.close();
+ await admin.goto(`${base}/studio-access-x7p9/reviews?status=hidden`);admin.on('dialog',dialog=>dialog.accept());await admin.locator('.admin-review').getByRole('button',{name:'Delete',exact:true}).click();await admin.locator('.admin-review').waitFor({state:'detached'});assert.equal(await db.collection('reviews').findOne({_id:review._id}),null);await admin.close();
  pass('Admin approval publishes product-specific reviews and accurate averages; hiding/deleting removes them immediately');
 
  for(const width of [390,320,1440]){

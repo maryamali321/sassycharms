@@ -6,7 +6,7 @@ Implemented on the existing homepage and Explore page. No new public page or dep
 
 - Homepage: `/?category=gifting-studio`
 - Explore: `/shop?category=gifting-studio`
-- Admin: `/admin/gifting`
+- Admin: `/studio-access-x7p9/gifting`
 
 The default is **Coming Soon**, headed **Made just for you.** The preview covers personalized gifts, customized jewellery, jewellery bouquets, gift boxes, hampers and curated gift baskets. Future gift products stay hidden from the Explore grid while locked. Product buttons and cart additions are disabled, and checkout independently checks canonical database availability inside the order transaction. A forged client payload cannot bypass the lock.
 

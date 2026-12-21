@@ -40,7 +40,7 @@ The normal development server uses port 3000. `SC_TEST_RUN=1` selects a separate
 - The original official WhatsApp QR popup passes desktop, mobile, 320px and landscape checks. Tests verify its image bytes match the supplied file, the aspect ratio is preserved, the direct chat link is correct, and click/touch/Escape/backdrop/focus behavior works. A physical phone-camera scan has not been performed.
 - The storefront displays only actual MongoDB catalogue records and their saved photography. Empty or unavailable storage returns no products; demo/sample products and their stock-photo sources have been removed. Add actual products through the admin. Sold-out products remain visible with purchasing disabled.
 - Atlas remains the configured application database, as requested. No local database fallback has been enabled. Local development rate limiting uses a process-local counter so Contact email works while Atlas is unavailable; Vercel uses shared Atlas counters.
-- The admin studio is available at `/admin`, with connection checks at `/admin/connections`. See `docs/ADMIN_STUDIO.md`. Cloudinary account/upload verification is pending because its three saved values are blank in the latest local check.
+- The admin studio is available at `/studio-access-x7p9`, with connection checks at `/studio-access-x7p9/connections`. See `docs/ADMIN_STUDIO.md`. Cloudinary account/upload verification is pending because its three saved values are blank in the latest local check.
 
 ## Order behavior
 

@@ -22,7 +22,7 @@ export default async function AdminCouponsPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <h1>Discount Codes</h1>
-        <Link href="/admin/coupons/new" className="admin-btn-primary">
+        <Link href="/studio-access-x7p9/coupons/new" className="admin-btn-primary">
           <IconPlus size={15} /> Add Coupon
         </Link>
       </div>
@@ -60,7 +60,7 @@ export default async function AdminCouponsPage() {
                 </td>
                 <td><AdminBadge tone={coupon.showInBanner?'yes':'no'}>{coupon.showInBanner?'Selected':'No'}</AdminBadge></td>
                 <td className="admin-table-actions">
-                  <Link href={`/admin/coupons/${coupon._id}/edit`}>
+                  <Link href={`/studio-access-x7p9/coupons/${coupon._id}/edit`}>
                     <IconPencil size={13} /> Edit
                   </Link>
                   <DeleteButton

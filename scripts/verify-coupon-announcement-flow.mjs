@@ -9,7 +9,7 @@ export async function verifyCouponAnnouncementFlow({browser,context,base,pass}){
   await request.patch(`${base}/api/admin/coupons/${coupon._id}`,{data:{active:false}});assert.equal(await announcement(),null);
   await request.patch(`${base}/api/admin/coupons/${coupon._id}`,{data:{active:true,expiresAt:new Date(Date.now()-60000).toISOString()}});assert.equal(await announcement(),null);
   await request.patch(`${base}/api/admin/coupons/${coupon._id}`,{data:{expiresAt:future,showInBanner:false}});assert.equal(await announcement(),null);
-  const editor=await context.newPage();await editor.goto(`${base}/admin/coupons/${coupon._id}/edit`);await editor.getByLabel('Show coupon in website bar',{exact:true}).check();await editor.getByRole('button',{name:'Save Changes',exact:true}).click();await editor.waitForURL('**/admin/coupons');assert.equal((await announcement()).code,code);await editor.close();
+  const editor=await context.newPage();await editor.goto(`${base}/studio-access-x7p9/coupons/${coupon._id}/edit`);await editor.getByLabel('Show coupon in website bar',{exact:true}).check();await editor.getByRole('button',{name:'Save Changes',exact:true}).click();await editor.waitForURL('**/studio-access-x7p9/coupons');assert.equal((await announcement()).code,code);await editor.close();
   const output='artifacts/coupon-announcement';await mkdir(output,{recursive:true});
   for(const width of [1440,390,320]){
    const guest=await browser.newContext({viewport:{width,height:900},permissions:['clipboard-read','clipboard-write'],reducedMotion:'reduce'});const page=await guest.newPage();

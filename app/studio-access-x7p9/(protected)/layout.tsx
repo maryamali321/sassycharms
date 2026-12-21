@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminProtectedLayout({ children }: { children: React.ReactNode }) {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
-  if (!isValidSessionToken(token)) redirect('/admin/login');
+  if (!isValidSessionToken(token)) redirect('/studio-access-x7p9/login');
   return (
     <div className="admin-shell">
       <AdminNav />

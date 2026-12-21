@@ -12,6 +12,7 @@ import { verifyGiftingFlow } from './verify-gifting-flow.mjs';
 import {verifyCouponAnnouncementFlow} from './verify-coupon-announcement-flow.mjs';
 import {verifyReviewsMobileFlow} from './verify-reviews-mobile-flow.mjs';
 import {verifyDiscountRules} from './verify-discount-rules.mjs';
+import {verifyStudioAccess} from './verify-studio-access.mjs';
 
 const output=path.resolve('artifacts/commerce');await mkdir(output,{recursive:true});
 const checks=[];const pass=name=>{checks.push(name);console.log(`PASS ${name}`);};
@@ -52,6 +53,7 @@ try{
  assert.ok(ready,'Isolated localhost server failed to start');
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext();const request=context.request;
+ await verifyStudioAccess({browser,base,adminPassword,pass});
  const payload={customerName:'Local Test Customer',phone:'03294019953',address:'House 1, Test Street, Lahore',area:'Johar Town',city:'Lahore',notes:'Automated localhost test only',items:[{productId:String(ringId),quantity:2}],couponCode:'SAASY10',total:1};
  const post=(body,key=randomUUID(),req=request)=>req.post(`${base}/api/orders`,{headers:{'Idempotency-Key':key},data:body});
  for(const patch of [{phone:'123'},{city:'Karachi'},{area:''},{items:[{productId:String(ringId),quantity:-1}]},{items:[{productId:String(ringId),quantity:1.2}]}]){
@@ -113,7 +115,7 @@ try{
  const successUrl=page.url();const count=await db.collection('orders').countDocuments();await page.reload();assert.equal(await db.collection('orders').countDocuments(),count);assert.ok(page.url().includes('/order-success/'));assert.ok((await page.getByRole('link',{name:/Message us on WhatsApp/}).getAttribute('href')).startsWith('https://wa.me/923294019953?text='));
  for(const [label,width,height] of [['desktop',1440,1000],['mobile',390,844]]){await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:path.join(output,`success-${label}.png`),fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
  assert.equal(page.url(),successUrl);assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('saasycharms-cart'))),[]);pass('Browser checkout saves order, clears cart only on success, private receipt refresh is safe and WhatsApp stays optional');
- await page.goto(`${base}/admin/orders`);await page.getByRole('heading',{name:'Orders',exact:true}).waitFor();assert.ok((await page.locator('body').innerText()).includes('Browser Test Customer'));await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:path.join(output,'admin-orders.png'),fullPage:true});
+ await page.goto(`${base}/studio-access-x7p9/orders`);await page.getByRole('heading',{name:'Orders',exact:true}).waitFor();assert.ok((await page.locator('body').innerText()).includes('Browser Test Customer'));await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:path.join(output,'admin-orders.png'),fullPage:true});
  await page.goto(`${base}/contact`);assert.equal(await page.locator(`a[href="https://www.instagram.com/sassycharms__/"]`).count()>0,true);assert.equal(await page.locator(`a[href="https://www.facebook.com/share/1JodXPoTTa/"]`).count(),1);assert.equal(await page.locator(`a[href="https://www.tiktok.com/@sassycharms8"]`).count(),1);assert.equal(await page.locator('.ht-root,.sr-hanging-tagline').count(),0);pass('Official business links and homepage-only tagline preserved');
  const failurePage=await context.newPage();
  // Seed before React hydration; changing storage behind a mounted provider is not a cart action.

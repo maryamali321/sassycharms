@@ -30,16 +30,16 @@ try {
    }
  }else status.imageUpload='not configured';
  const page=await context.newPage();
- await page.goto(`${base}/admin`);await page.getByRole('heading',{name:'Your boutique, at a glance.'}).waitFor();
+ await page.goto(`${base}/studio-access-x7p9`);await page.getByRole('heading',{name:'Your boutique, at a glance.'}).waitFor();
  for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){await page.setViewportSize({width,height});await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({left:0,top:0,behavior:'instant'});});await page.addStyleTag({content:'nextjs-portal{display:none!important}'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:path.join(output,`live-dashboard-${name}.png`),fullPage:true});}
- await page.goto(`${base}/admin/connections`);await page.getByRole('heading',{name:'Store connections'}).waitFor();
+ await page.goto(`${base}/studio-access-x7p9/connections`);await page.getByRole('heading',{name:'Store connections'}).waitFor();
  for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo({left:0,top:0,behavior:'instant'}));await page.addStyleTag({content:'nextjs-portal{display:none!important}'});await page.screenshot({path:path.join(output,`live-connections-${name}.png`),fullPage:true});}
- await page.goto(`${base}/admin/gifting`);await page.getByRole('heading',{name:'Gifting Studio',exact:true}).waitFor();
+ await page.goto(`${base}/studio-access-x7p9/gifting`);await page.getByRole('heading',{name:'Gifting Studio',exact:true}).waitFor();
  for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo({left:0,top:0,behavior:'instant'}));await page.addStyleTag({content:'nextjs-portal{display:none!important}'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:path.join(output,`live-gifting-${name}.png`),fullPage:true});}
  if(status.database==='failed'){
-   await page.goto(`${base}/admin/products`);await page.getByRole('heading',{name:'We couldn’t load this data.'}).waitFor();
+   await page.goto(`${base}/studio-access-x7p9/products`);await page.getByRole('heading',{name:'We couldn’t load this data.'}).waitFor();
    await page.addStyleTag({content:'nextjs-portal{display:none!important}'});await page.screenshot({path:path.join(output,'live-database-unavailable-mobile.png'),fullPage:true});
-   const retried=page.waitForResponse(response=>new URL(response.url()).pathname==='/admin/products');
+   const retried=page.waitForResponse(response=>new URL(response.url()).pathname==='/studio-access-x7p9/products');
    await page.getByRole('button',{name:'Try again',exact:true}).click();await retried;
    await page.getByRole('heading',{name:'We couldn’t load this data.'}).waitFor();status.errorRecovery='verified';
  }

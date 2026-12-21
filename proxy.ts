@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { ADMIN_COOKIE, isValidSessionToken } from '@/lib/admin-auth';
 
-const PUBLIC_ADMIN_PATHS = ['/admin/login', '/api/admin/login'];
+const PUBLIC_ADMIN_PATHS = ['/studio-access-x7p9/login', '/api/admin/login'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -20,10 +20,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ message: 'Not authenticated.' }, { status: 401 });
   }
 
-  const loginUrl = new URL('/admin/login', request.url);
+  const loginUrl = new URL('/studio-access-x7p9/login', request.url);
   return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/studio-access-x7p9/:path*', '/api/admin/:path*'],
 };

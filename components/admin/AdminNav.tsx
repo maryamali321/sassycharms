@@ -8,13 +8,13 @@ import { IconBox, IconDashboard, IconLogout, IconMenu, IconReceipt, IconTag, Ico
 import { BUSINESS } from '@/lib/business';
 
 const LINKS = [
-  { href: '/admin', label: 'Dashboard', icon: IconDashboard },
-  { href: '/admin/products', label: 'Products', icon: IconBox },
-  { href:'/admin/gifting',label:'Gifting Studio',icon:IconBox },
-  { href: '/admin/coupons', label: 'Coupons', icon: IconTag },
-  { href: '/admin/orders', label: 'Orders', icon: IconReceipt },
-  { href:'/admin/reviews',label:'Reviews',icon:IconReceipt },
-  { href: '/admin/connections', label: 'Connections', icon: IconDashboard },
+  { href: '/studio-access-x7p9', label: 'Dashboard', icon: IconDashboard },
+  { href: '/studio-access-x7p9/products', label: 'Products', icon: IconBox },
+  { href:'/studio-access-x7p9/gifting',label:'Gifting Studio',icon:IconBox },
+  { href: '/studio-access-x7p9/coupons', label: 'Coupons', icon: IconTag },
+  { href: '/studio-access-x7p9/orders', label: 'Orders', icon: IconReceipt },
+  { href:'/studio-access-x7p9/reviews',label:'Reviews',icon:IconReceipt },
+  { href: '/studio-access-x7p9/connections', label: 'Connections', icon: IconDashboard },
 ];
 
 export default function AdminNav() {
@@ -28,7 +28,7 @@ export default function AdminNav() {
 
   async function handleLogout() {
     setLogoutError('');
-    try {const response=await fetch('/api/admin/logout', { method: 'POST' });if(!response.ok)throw new Error();router.push('/admin/login');router.refresh();}
+    try {const response=await fetch('/api/admin/logout', { method: 'POST' });if(!response.ok)throw new Error();router.push('/studio-access-x7p9/login');router.refresh();}
     catch {setLogoutError('Could not log out. Please retry.');}
   }
 
@@ -63,7 +63,7 @@ export default function AdminNav() {
           {LINKS.map((link) => {
             const Icon = link.icon;
             const active =
-              link.href === '/admin' ? pathname === '/admin' : pathname.startsWith(link.href);
+              link.href === '/studio-access-x7p9' ? pathname === '/studio-access-x7p9' : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}

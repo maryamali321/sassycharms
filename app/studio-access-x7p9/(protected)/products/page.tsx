@@ -30,13 +30,13 @@ export default async function AdminProductsPage({searchParams}:{searchParams:Pro
     <div className="admin-page">
       <div className="admin-page-header">
         <h1>Products</h1>
-        <Link href="/admin/products/new" className="admin-btn-primary">
+        <Link href="/studio-access-x7p9/products/new" className="admin-btn-primary">
           <IconPlus size={15} /> Add Product
         </Link>
       </div>
 
       {!isMongoConfigured ? <p className="admin-warning">MONGODB_URI isn&apos;t set — no products to manage.</p> : null}
-      <form className="admin-toolbar" action="/admin/products" method="get"><label>Search products<input type="search" name="q" defaultValue={query} placeholder="Product name" /></label><label>Inventory<select name="stock" defaultValue={stock}><option value="">All stock</option><option value="low">Low stock (0–5)</option><option value="out">Out of stock</option></select></label><button className="admin-btn-secondary" type="submit">Filter</button>{(query || stock)&&<Link href="/admin/products">Reset</Link>}</form>
+      <form className="admin-toolbar" action="/studio-access-x7p9/products" method="get"><label>Search products<input type="search" name="q" defaultValue={query} placeholder="Product name" /></label><label>Inventory<select name="stock" defaultValue={stock}><option value="">All stock</option><option value="low">Low stock (0–5)</option><option value="out">Out of stock</option></select></label><button className="admin-btn-secondary" type="submit">Filter</button>{(query || stock)&&<Link href="/studio-access-x7p9/products">Reset</Link>}</form>
 
       <div className="admin-table-wrap">
         <table className="admin-table">
@@ -70,7 +70,7 @@ export default async function AdminProductsPage({searchParams}:{searchParams:Pro
                   )}
                 </td>
                 <td className="admin-table-actions">
-                  <Link href={`/admin/products/${product._id}/edit`}>
+                  <Link href={`/studio-access-x7p9/products/${product._id}/edit`}>
                     <IconPencil size={13} /> Edit
                   </Link>
                   <DeleteButton

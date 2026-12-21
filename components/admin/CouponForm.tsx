@@ -60,7 +60,7 @@ export default function CouponForm({ coupon,products=[] }: { coupon?: CouponWith
         setError(data.message ?? 'Something went wrong.');
         return;
       }
-      router.push('/admin/coupons');
+      router.push('/studio-access-x7p9/coupons');
       router.refresh();
     } catch {
       setError('Something went wrong — please try again.');
@@ -74,7 +74,7 @@ export default function CouponForm({ coupon,products=[] }: { coupon?: CouponWith
       <div className="admin-form-topbar">
         <h1>{isEdit ? 'Edit Coupon' : 'Add Coupon'}</h1>
         <div className="admin-form-topbar-actions">
-          <Link href="/admin/coupons" className="admin-btn-secondary">
+          <Link href="/studio-access-x7p9/coupons" className="admin-btn-secondary">
             Cancel
           </Link>
           <button type="submit" className="admin-btn-primary" disabled={submitting}>

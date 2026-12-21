@@ -7,7 +7,7 @@ Next.js jewellery storefront and password-protected admin studio. The website ru
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local` and add private Atlas, admin, Cloudinary and Gmail SMTP settings.
 3. Run `npm run dev` and open `http://localhost:3000`.
-4. Open `/admin` to manage products, inventory, orders, coupons and Gifting Studio media/availability.
+4. Open `/studio-access-x7p9` to manage products, inventory, orders, coupons and Gifting Studio media/availability.
 
 Keep credentials in ignored `.env.local`. The examples contain no secrets. Optional `MONGODB_DNS_SERVERS` addresses networks whose DNS rejects Atlas SRV lookups; leave blank to use system defaults. TLS verification stays enabled.
 
@@ -17,7 +17,7 @@ Products, prices, stock, gallery images and variants come from MongoDB. Product 
 
 Checkout saves Pending/Unpaid orders with server-validated prices, stock, variants and coupons. WhatsApp support is optional. Admin manages order status; automatic order-confirmation email is not currently implemented. Gmail is used for Contact messages. Public tracking checks both order number and phone and omits private order fields.
 
-Gifting Studio initially shows Coming Soon and blocks purchasing in both the UI and server-side order transaction. Images, optional video and future availability are managed under `/admin/gifting`.
+Gifting Studio initially shows Coming Soon and blocks purchasing in both the UI and server-side order transaction. Images, optional video and future availability are managed under `/studio-access-x7p9/gifting`.
 
 Under Admin → Discount Codes, enable **Show in website bar** to advertise a coupon above the storefront navbar. The latest selected active, unexpired code appears with its discount, minimum spend, expiry and a copy button. Other active/private codes remain unadvertised. Expired, disabled or unavailable promotions hide automatically.
 

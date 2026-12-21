@@ -1,6 +1,6 @@
 # Sassy Charms store studio
 
-Open `http://localhost:3000/admin`. Log in using `ADMIN_PASSWORD` from your private `.env.local`. The password is never displayed in the dashboard or API responses.
+Open `http://localhost:3000/studio-access-x7p9`. Log in using `ADMIN_PASSWORD` from your private `.env.local`. The password is never displayed in the dashboard or API responses.
 
 ## Available screens
 

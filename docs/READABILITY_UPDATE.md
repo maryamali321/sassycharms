@@ -6,7 +6,7 @@ Low-opacity homepage category labels, the counter and footer copyright have stro
 
 Desktop/mobile screenshots and automated viewport checks are in `artifacts/readability/`. The verification helper covers homepage Gifting preview, Explore, product detail, populated cart, checkout, Contact, About and tracking at widths 1440, 390 and 320. Admin screenshots and service diagnostics are in `artifacts/admin/`.
 
-All 28 isolated commerce/admin/Gifting regression check groups passed after the typography update. The shared-chrome comparison excludes the asynchronously hydrated cart count and targets the accessible browse toolbar when selecting sort; a separate 320px browser check verifies the wishlist, shopping bag and populated-cart badge all fit inside the viewport.
+All 28 isolated commerce/studio-access-x7p9/Gifting regression check groups passed after the typography update. The shared-chrome comparison excludes the asynchronously hydrated cart count and targets the accessible browse toolbar when selecting sort; a separate 320px browser check verifies the wishlist, shopping bag and populated-cart badge all fit inside the viewport.
 
 The final isolated production build and TypeScript checks passed. The existing localhost development server was preserved; no deployment was performed.
 
