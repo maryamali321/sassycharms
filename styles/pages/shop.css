@@ -1144,7 +1144,7 @@
 
 /* Overlay */
 .sc-fav-overlay {
-  position: fixed; inset: 0;
+  position: fixed; inset: var(--announcement-height, 0px) 0 0;
   background: rgba(30,4,6,0.28);
   z-index: 400;
   opacity: 0; pointer-events: none;
@@ -1155,7 +1155,7 @@
 /* Drawer */
 .sc-fav-drawer {
   position: fixed;
-  right: 0; top: 0; bottom: 0;
+  right: 0; top: var(--announcement-height, 0px); bottom: 0;
   width: min(380px, 95vw);
   background: #FFFCFA;
   border-left: 1px solid rgba(203,164,159,0.4);
@@ -1190,11 +1190,13 @@
   color: rgba(77,14,19,0.4); padding: 4px;
   margin-top: 2px; flex-shrink: 0;
   transition: color 0.18s;
+  min-width: 44px; min-height: 44px;
+  display: flex; align-items: center; justify-content: center;
 }
 .sc-fav-close:hover { color: var(--burgundy); }
 
 /* Body */
-.sc-fav-body { flex: 1; overflow-y: auto; }
+.sc-fav-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 /* Empty state */
 .sc-fav-empty {
@@ -1276,7 +1278,7 @@
 /* Footer */
 .sc-fav-foot {
   flex-shrink: 0;
-  padding: 16px 24px 24px;
+  padding: 16px 24px max(24px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(219,196,172,0.4);
 }
 .sc-fav-continue {
