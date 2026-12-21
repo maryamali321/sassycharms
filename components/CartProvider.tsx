@@ -6,7 +6,7 @@ import { isGiftingLocked } from '@/lib/gifting-config';
 
 const STORAGE_KEY = 'saasycharms-cart';
 
-type AppliedCoupon = { code: string; discountAmount: number };
+type AppliedCoupon = { code: string; discountAmount: number;eligibleLineKeys?:string[] };
 
 type CartContextValue = {
   items: CartItem[];
@@ -20,6 +20,7 @@ type CartContextValue = {
   clearCart: () => void;
   applyCoupon: (coupon: AppliedCoupon) => void;
   clearCoupon: () => void;
+  refreshPrices:(prices:{productId:string;variantId?:string;price:number}[])=>void;
 };
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -124,6 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         clearCart,
         applyCoupon: setAppliedCoupon,
         clearCoupon: () => setAppliedCoupon(null),
+        refreshPrices:(prices)=>{setAppliedCoupon(null);setItems(current=>{let changed=false;const updated=current.map(item=>{const quoted=prices.find(price=>price.productId===item.productId&&(price.variantId||'')===(item.variantId||''));if(quoted&&Number.isFinite(quoted.price)&&quoted.price>=0&&quoted.price!==item.price){changed=true;return {...item,price:quoted.price};}return item;});return changed?updated:current;});},
       }}
     >
       {children}

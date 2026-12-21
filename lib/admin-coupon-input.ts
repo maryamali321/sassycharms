@@ -1,4 +1,5 @@
 import type { CouponDoc } from './coupons';
+import {CATEGORIES} from './categories';
 
 export function parseAdminCoupon(input:Record<string,unknown>):CouponDoc {
   const code=typeof input.code==='string'?input.code.trim().toUpperCase():'';
@@ -17,5 +18,14 @@ export function parseAdminCoupon(input:Record<string,unknown>):CouponDoc {
     if(/^\d{4}-\d{2}-\d{2}$/.test(raw) && date.toISOString().slice(0,10)!==raw)throw new Error('Choose a valid expiry date.');
     expiresAt=date.toISOString();
   }
-  return {code,discountType:discountType as CouponDoc['discountType'],value,active:input.active!==false,showInBanner:input.showInBanner===true,minOrderAmount,expiresAt};
+  const appliesTo=input.appliesTo??'all';
+  if(!['all','categories','products'].includes(String(appliesTo)))throw new Error('Choose which products this coupon applies to.');
+  function list(key:string,valid:(value:string)=>boolean){const raw=input[key]??[];if(!Array.isArray(raw)||raw.length>500||raw.some(value=>typeof value!=='string'||!valid(value)))throw new Error('Choose valid products and categories.');return [...new Set(raw as string[])];}
+  const categories=list('categories',value=>value!=='all'&&CATEGORIES.some(category=>category.value===value));
+  const productIds=list('productIds',value=>/^[a-f\d]{24}$/i.test(value)).map(value=>value.toLowerCase());
+  const excludedProductIds=list('excludedProductIds',value=>/^[a-f\d]{24}$/i.test(value)).map(value=>value.toLowerCase());
+  if(appliesTo==='categories'&&!categories.length)throw new Error('Select at least one eligible category.');
+  if(appliesTo==='products'&&!productIds.length)throw new Error('Select at least one eligible product.');
+  if(appliesTo==='products'&&productIds.every(id=>excludedProductIds.includes(id)))throw new Error('At least one selected product must remain eligible.');
+  return {code,discountType:discountType as CouponDoc['discountType'],value,active:input.active!==false,showInBanner:input.showInBanner===true,minOrderAmount,expiresAt,appliesTo:appliesTo as CouponDoc['appliesTo'],categories:appliesTo==='categories'?categories:[],productIds:appliesTo==='products'?productIds:[],excludedProductIds,excludeSaleItems:input.excludeSaleItems===true};
 }

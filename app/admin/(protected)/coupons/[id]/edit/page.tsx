@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import CouponForm from '@/components/admin/CouponForm';
 import type { CouponDoc } from '@/lib/coupons';
+import {getCouponProductOptions} from '@/lib/admin-coupon-products';
 
 export const metadata: Metadata = { title: 'Edit Coupon' };
 
@@ -18,5 +19,5 @@ export default async function EditCouponPage({ params }: { params: Params }) {
 
   const coupon: CouponDoc & { _id: string } = { ...(doc as unknown as CouponDoc), _id: doc._id.toString() };
 
-  return <CouponForm coupon={coupon} />;
+  return <CouponForm coupon={coupon} products={await getCouponProductOptions()} />;
 }

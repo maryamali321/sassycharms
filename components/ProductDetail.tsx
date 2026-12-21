@@ -7,6 +7,7 @@ import type { Product } from '@/lib/types';
 import { CATEGORIES } from '@/lib/categories';
 import { useCart } from './CartProvider';
 import { isGiftingLocked } from '@/lib/gifting-config';
+import {isProductOnSale,productSalePercent} from '@/lib/product-pricing';
 
 /* ── Category eyebrow labels ─────────────────────────────── */
 const CATEGORY_EDITS: Record<string, string> = {
@@ -75,6 +76,7 @@ export default function ProductDetail({ product }: { product: Product }) {
   const [quantity,     setQuantity]     = useState(1);
   const [variantId,setVariantId]=useState(product.variants?.find(option=>option.stockQuantity>0)?.id || '');
   const selectedVariant=product.variants?.find(option=>option.id===variantId);
+  const onSale=isProductOnSale(product,selectedVariant?.price??product.price);const salePercent=productSalePercent(product,selectedVariant?.price??product.price);const badge=onSale?(salePercent?`${salePercent}% off`:'Sale'):(product.badge==='Sale'?'':product.badge);
   const availableStock=selectedVariant?.stockQuantity ?? product.stockQuantity;
   const [added,        setAdded]        = useState(false);
   const [openSection,  setOpenSection]  = useState<number | null>(null);
@@ -147,9 +149,9 @@ export default function ProductDetail({ product }: { product: Product }) {
             priority
           />
 
-          {product.badge && (
-            <span className={`pd-badge pd-badge-${product.badge.toLowerCase()}`} aria-label={product.badge}>
-              {product.badge}
+          {badge && (
+            <span className={`pd-badge pd-badge-${onSale?'sale':product.badge?.toLowerCase()}`} aria-label={badge}>
+              {badge}
             </span>
           )}
 
@@ -227,11 +229,11 @@ export default function ProductDetail({ product }: { product: Product }) {
         {/* Price */}
         <div className="pd-price-row">
           <span className="pd-price">Rs. {(selectedVariant?.price ?? product.price).toLocaleString()}</span>
-          {product.oldPrice ? (
+          {onSale ? (
             <>
-              <span className="pd-price-old">Rs. {product.oldPrice.toLocaleString()}</span>
+              <span className="pd-price-old">Rs. {Number(product.oldPrice).toLocaleString()}</span>
               <span className="pd-price-save">
-                {Math.round((1 - product.price / product.oldPrice) * 100)}% off
+                {salePercent?`${salePercent}% off`:'On sale'}
               </span>
             </>
           ) : null}
@@ -240,6 +242,7 @@ export default function ProductDetail({ product }: { product: Product }) {
         {product.description ? (
           <p className="pd-description">{product.description}</p>
         ) : null}
+        {product.couponEligible===false&&<p className="pd-coupon-note">Coupons do not apply to this piece.</p>}
 
         {/* Stock status */}
         <div className={`pd-stock${outOfStock ? ' out-stock' : lowStock ? ' low-stock' : ' in-stock'}`}>

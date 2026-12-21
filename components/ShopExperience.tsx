@@ -15,6 +15,7 @@ import TrackOrderNavLink from './TrackOrderNavLink';
 import ShopSortControl, {type SortOption} from './ShopSortControl';
 import {GiftingFeature,GiftingBanner} from './GiftingFeature';
 import {GIFTING_DEFAULTS,isGiftingLocked,type GiftingSettings} from '@/lib/gifting-config';
+import {isProductOnSale,productSalePercent} from '@/lib/product-pricing';
 
 
 /* ─── Favourites (localStorage) ─────────────────────────────── */
@@ -198,6 +199,7 @@ function ScCard({
   const router=useRouter();
   const [added,    setAdded]    = useState(false);
   const [imgError, setImgError] = useState(false);
+  const onSale=isProductOnSale(product);const percent=productSalePercent(product);const badge=onSale?(percent?`${percent}% off`:'Sale'):(product.badge==='Sale'?'':product.badge);
   const bg  = CARD_BG[index % CARD_BG.length];
   const num = String(index + 1).padStart(2, '0');
 
@@ -253,9 +255,9 @@ function ScCard({
           {isFav ? '♥' : '♡'}
         </button>
 
-        {product.badge && (
-          <span className={`sc-card-badge sc-card-badge--${product.badge.toLowerCase()}`}>
-            {product.badge}
+        {badge && (
+          <span className={`sc-card-badge sc-card-badge--${onSale?'sale':product.badge?.toLowerCase()}`}>
+            {badge}
           </span>
         )}
       </div>
@@ -267,8 +269,8 @@ function ScCard({
         </p>
         <p className="sc-card-price">
           Rs. {product.price.toLocaleString()}
-          {product.oldPrice && (
-            <span className="sc-card-old"> Rs. {product.oldPrice.toLocaleString()}</span>
+          {onSale && (
+            <span className="sc-card-old"> Rs. {Number(product.oldPrice).toLocaleString()}</span>
           )}
         </p>
         <button

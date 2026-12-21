@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-type Promotion={code:string;discountType:'percent'|'fixed';value:number;minOrderAmount:number;expiresAt:string|null};
+type Promotion={code:string;discountType:'percent'|'fixed';value:number;minOrderAmount:number;expiresAt:string|null;eligibility?:string};
 const money=(value:number)=>value.toLocaleString('en-PK');
 export default function AnnouncementBar(){
  const [coupon,setCoupon]=useState<Promotion|null>(null),[copied,setCopied]=useState(false),[copyError,setCopyError]=useState(false);
@@ -25,6 +25,7 @@ export default function AnnouncementBar(){
   <span>{discount}{minimum}</span>
   <button type="button" className="announcement-code" aria-label={`Copy coupon code ${coupon.code}`} onClick={async()=>{try{await navigator.clipboard.writeText(coupon.code);setCopied(true);setCopyError(false);if(copiedTimer.current)clearTimeout(copiedTimer.current);copiedTimer.current=setTimeout(()=>setCopied(false),2500);}catch{setCopyError(true);}}}>{coupon.code}<span aria-hidden="true">{copied?'✓':'⧉'}</span></button>
   {expiry&&<span className="announcement-expiry">Ends {expiry}</span>}
+  {coupon.eligibility&&<span className="announcement-eligibility">{coupon.eligibility}</span>}
   <span className="sr-only" role="status">{copyError?`Copy ${coupon.code} and enter it in your bag.`:copied?'Coupon code copied. Apply it in your bag.':''}</span>
  </div>;
 }

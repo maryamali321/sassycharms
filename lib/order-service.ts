@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { ObjectId, type ClientSession } from 'mongodb';
 import { getDb, getMongoClient, ensureCommerceIndexes } from './mongodb';
-import { validateCoupon, type CouponDoc } from './coupons';
+import { validateCoupon, type CouponDoc,type CouponLine } from './coupons';
+import {isProductOnSale} from './product-pricing';
 import { normalizePakistanPhone } from './phone';
 import { isCitySupported, DELIVERY_ERROR_MESSAGE } from './delivery';
 import { businessWhatsApp } from './business';
@@ -11,7 +12,7 @@ import type { Order, OrderItem, Product } from './types';
 export class OrderError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
-type RequestedItem = { productId: string; variantId?: string; quantity: number };
+export type RequestedItem = { productId: string; variantId?: string; quantity: number };
 export type OrderInput = { items: RequestedItem[]; customerName: string; phone: string; address: string; area: string; city: string; notes: string; couponCode: string };
 export type OrderDocument = Order & { _id: ObjectId; idempotencyKey: string; requestHash: string; receiptToken: string; updatedAt?: string };
 type ProductDocument = Omit<Product, '_id'> & { _id: ObjectId };
@@ -29,9 +30,13 @@ export function parseOrderInput(body: unknown): OrderInput {
   if (address.length < 10) throw new OrderError('Please enter your complete delivery address.');
   if (area.length < 2) throw new OrderError('Please enter your area or locality.');
   if (!isCitySupported(text(data.city, 100))) throw new OrderError(DELIVERY_ERROR_MESSAGE, 422);
-  if (!Array.isArray(data.items) || !data.items.length || data.items.length > 30) throw new OrderError('Your bag must contain between 1 and 30 products.');
+  return { items:parseRequestedItems(data.items), customerName, phone, address, area, city: 'Lahore', notes: text(data.notes, 1500), couponCode: text(data.couponCode, 60).toUpperCase() };
+}
+
+export function parseRequestedItems(items:unknown):RequestedItem[]{
+  if (!Array.isArray(items) || !items.length || items.length > 30) throw new OrderError('Your bag must contain between 1 and 30 products.');
   const merged = new Map<string, RequestedItem>();
-  for (const raw of data.items) {
+  for (const raw of items) {
     if (!raw || typeof raw !== 'object') throw new OrderError('Invalid product in your bag.');
     const item = raw as Record<string, unknown>;
     if (typeof item.productId !== 'string' || !/^[a-f\d]{24}$/i.test(item.productId)) throw new OrderError('A product is unavailable. Please refresh your bag.');
@@ -44,7 +49,7 @@ export function parseOrderInput(body: unknown): OrderInput {
     if (quantity > 99) throw new OrderError('Too many units of the same product.');
     merged.set(key, { productId, quantity, ...(variantId ? { variantId } : {}) });
   }
-  return { items: [...merged.values()].sort((a,b) => `${a.productId}:${a.variantId}`.localeCompare(`${b.productId}:${b.variantId}`)), customerName, phone, address, area, city: 'Lahore', notes: text(data.notes, 1500), couponCode: text(data.couponCode, 60).toUpperCase() };
+  return [...merged.values()].sort((a,b) => `${a.productId}:${a.variantId}`.localeCompare(`${b.productId}:${b.variantId}`));
 }
 
 export function configuredDeliveryCharge(): number | null {
@@ -90,6 +95,7 @@ export async function placeOrder(input: OrderInput, idempotencyKey: string): Pro
       const duplicate = await orders.findOne({ idempotencyKey }, { session });
       if (duplicate) return replay(duplicate).order;
       const items: OrderItem[] = [];
+      const couponLines:CouponLine[]=[];
       for (const requested of input.items) {
         const product = await db.collection<ProductDocument>('products').findOne({ _id: new ObjectId(requested.productId) }, { session });
         if (!product) throw new OrderError('A product in your bag is no longer available.', 409);
@@ -104,12 +110,13 @@ export async function placeOrder(input: OrderInput, idempotencyKey: string): Pro
         const updated = await db.collection<ProductDocument>('products').updateOne(query, update, { session });
         if (updated.modifiedCount !== 1) throw new OrderError(`Not enough stock for ${product.name}. Please update your bag.`, 409);
         items.push({ productId: requested.productId, slug: product.slug, name: product.name, quantity: requested.quantity, price: Math.round(price * 100) / 100, imageUrl: product.imageUrl, ...(variant ? { variantId: variant.id, variantLabel: variant.label, size: variant.size } : {}) });
+        couponLines.push({productId:requested.productId,category:product.category,price:Math.round(price*100)/100,quantity:requested.quantity,couponEligible:product.couponEligible!==false,onSale:isProductOnSale(product,price)});
       }
       const subtotal = Math.round(items.reduce((sum,item) => sum + item.price * item.quantity, 0) * 100) / 100;
       let discountAmount = 0;
       if (input.couponCode) {
         const coupon = await db.collection<CouponDoc>('coupons').findOne({ code: input.couponCode }, { session });
-        const result = validateCoupon(coupon, subtotal);
+        const result = validateCoupon(coupon, subtotal,couponLines);
         if (!result.valid) throw new OrderError(result.message || 'Invalid discount code.');
         discountAmount = Math.min(subtotal, result.discountAmount);
       }

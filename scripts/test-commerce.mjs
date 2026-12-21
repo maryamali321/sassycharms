@@ -11,6 +11,7 @@ import { verifyAdminFlow } from './verify-admin-flow.mjs';
 import { verifyGiftingFlow } from './verify-gifting-flow.mjs';
 import {verifyCouponAnnouncementFlow} from './verify-coupon-announcement-flow.mjs';
 import {verifyReviewsMobileFlow} from './verify-reviews-mobile-flow.mjs';
+import {verifyDiscountRules} from './verify-discount-rules.mjs';
 
 const output=path.resolve('artifacts/commerce');await mkdir(output,{recursive:true});
 const checks=[];const pass=name=>{checks.push(name);console.log(`PASS ${name}`);};
@@ -84,6 +85,7 @@ try{
  const cancel=()=>request.patch(`${base}/api/admin/orders/${order._id}`,{data:{status:'cancelled'}});assert.equal((await cancel()).status(),200);assert.equal((await cancel()).status(),200);
  assert.equal((await db.collection('products').findOne({_id:ringId})).stockQuantity,beforeStock+2);assert.equal((await request.patch(`${base}/api/admin/orders/${order._id}`,{data:{status:'confirmed'}})).status(),409);pass('Admin visibility, payment/status updates, cancellation and one-time stock restoration');
  const contactBody={name:'Local Test',email:'local-test@example.invalid',enquiryType:'General enquiry',message:'Automated local SMTP integration check.',honeypot:''};
+ await verifyDiscountRules({browser,context,db,base,pass});
  const sent=await request.post(`${base}/api/contact`,{data:contactBody});assert.equal(sent.status(),200,await sent.text());assert.equal(mail.length,1);assert.ok(mail[0].includes('sassycharms12@gmail.com'));pass('Contact submission accepted by isolated SMTP server, addressed to official Gmail');
  const bagPage=await context.newPage();
  await bagPage.goto(`${base}/shop/integration-charm-ring`);

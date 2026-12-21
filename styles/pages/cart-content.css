@@ -31,6 +31,7 @@
 .cv-row-name { font-family: var(--font-serif); font-size: 25px; line-height: 1.1; font-weight: 600; color: var(--burgundy); overflow-wrap: anywhere; }
 .cv-row-name a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .cv-section .cv-row-price { margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--color-text-light); }
+.cv-section .cv-coupon-note { margin-top:6px; font:500 12px/1.5 var(--font-sans); color:var(--burgundy-soft); }
 .cv-row-qty { grid-area: qty; display: inline-flex; align-items: center; justify-self: start; border: 1px solid #cba49f65; border-radius: 30px; background: #f8eff150; }
 .cv-row-qty button { width: 35px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--burgundy); font-size: 17px; cursor: pointer; transition: background .18s, transform .18s; }
 .cv-row-qty button:hover { background: #ead3db60; }

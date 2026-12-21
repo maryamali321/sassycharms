@@ -40,12 +40,12 @@ export async function verifyReviewsMobileFlow({browser,context,db,base,pass}){
  for(const width of [390,320,1440]){
   await page.setViewportSize({width,height:900});
   for(const route of ['/shop',`/shop/${product.slug}`,'/contact','/track','/cart','/']){
-   await page.goto(base+route);const nav=page.getByRole('navigation',{name:'Mobile navigation'});const header=page.locator('.ip-nav:visible,.sc-nav:visible,.sr-nav:visible').first();await header.waitFor();await page.evaluate(()=>document.fonts.ready);
+   await page.goto(base+route);const nav=page.getByRole('navigation',{name:'Mobile navigation'});const header=page.locator('header.ip-nav:visible,header.sc-nav:visible,header.sr-nav:visible').filter({has:page.locator('a[href="/cart"]')}).first();await header.waitFor();await page.evaluate(()=>document.fonts.ready);
    assert.equal(await nav.isVisible(),width<768,`${width} ${route}: bottom navigation visibility`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${width} ${route}: horizontal overflow`);
    if(width<768&&route==='/'){const categories=await page.getByRole('navigation',{name:'Jewellery collections'}).boundingBox();const bottom=await nav.boundingBox();assert.ok(categories.y+categories.height<=bottom.y+1,'Homepage collections clear the mobile navigation');}
-   if(width<768){assert.equal(await header.locator('.ip-nav-link:visible,.sc-nav-link:visible,.sr-nav-link:visible,.sc-nav-fav:visible').count(),0,`${width} ${route}: top links hidden`);await header.locator('a[href="/cart"]:visible').waitFor();assert.equal(await header.locator('a[href="/cart"]:visible').count(),1,`${width} ${route}: top cart present`);if(route!=='/'){const footer=page.locator('.footer');assert.ok((await footer.boundingBox()).height<350,`${width} ${route}: compact footer`);assert.equal(await footer.locator('.footer-mobile-links').isVisible(),true);}}
-   else{await header.locator('a[href="/about"]:visible').waitFor();assert.equal(await header.locator('a[href="/about"]:visible').count(),1);if(route!=='/'){assert.equal(await page.locator('.footer-cols').isVisible(),true);assert.equal(await page.locator('.footer-mobile-links').isVisible(),false);}}
+   if(width<768){assert.equal(await header.locator('.ip-nav-link:visible,.sc-nav-link:visible,.sr-nav-link:visible,.sc-nav-fav:visible').count(),0,`${width} ${route}: top links hidden`);await header.locator('a[href="/cart"]:visible').waitFor();if(route!=='/'){const footer=page.locator('.footer');assert.ok((await footer.boundingBox()).height<350,`${width} ${route}: compact footer`);await footer.locator('.footer-mobile-links').waitFor();}}
+   else{await header.locator('a[href="/about"]:visible').waitFor();if(route!=='/'){await page.locator('.footer-cols').waitFor();assert.equal(await page.locator('.footer-mobile-links').isVisible(),false);}}
    if(route==='/shop'&&width!==320){await page.addStyleTag({content:'nextjs-portal{display:none!important}'});await page.screenshot({path:`${output}/shop-${width}.png`,fullPage:true});}
   }
  }

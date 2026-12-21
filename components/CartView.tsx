@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState,useEffect,useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from './CartProvider';
 import CartShoppingBag from './CartShoppingBag';
 
 export default function CartView() {
-  const { items, subtotal, total, appliedCoupon, updateQuantity, removeItem, applyCoupon, clearCoupon } = useCart();
+  const { items, subtotal, total, appliedCoupon, updateQuantity, removeItem, applyCoupon, clearCoupon,refreshPrices } = useCart();
   const [code, setCode] = useState('');
   const [couponMsg, setCouponMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
+  const couponRequest=useRef<AbortController|null>(null);
+  useEffect(()=>()=>couponRequest.current?.abort(),[items]);
   const [removing, setRemoving] = useState<Set<string>>(new Set());
 
   function removeWithAnimation(productId: string) {
@@ -22,25 +24,29 @@ export default function CartView() {
   }
 
   async function handleApplyCoupon() {
-    if (!code.trim()) return;
+    if (checking || !code.trim()) return;
     setChecking(true);
     setCouponMsg(null);
+    const controller=new AbortController();couponRequest.current=controller;
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, subtotal }),
+        body: JSON.stringify({ code,items:items.map(item=>({productId:item.productId,quantity:item.quantity,...(item.variantId?{variantId:item.variantId}:{})})) }),
+        signal:controller.signal,
       });
       const data = await res.json();
+      if(controller.signal.aborted)return;
+      if(Array.isArray(data.prices))refreshPrices(data.prices);
       if (res.ok && data.valid) {
-        applyCoupon({ code: code.trim().toUpperCase(), discountAmount: data.discountAmount });
-        setCouponMsg({ text: `"${code.trim().toUpperCase()}" applied.`, ok: true });
+        applyCoupon({ code: code.trim().toUpperCase(), discountAmount: data.discountAmount,eligibleLineKeys:data.eligibleLineKeys });
+        setCouponMsg({ text: `"${code.trim().toUpperCase()}" applied${data.eligibleSubtotal<data.subtotal?` to Rs. ${data.eligibleSubtotal.toLocaleString('en-PK')} of eligible items`:''}.`, ok: true });
       } else {
         clearCoupon();
         setCouponMsg({ text: data.message ?? 'Invalid code.', ok: false });
       }
     } catch {
-      setCouponMsg({ text: 'Could not validate. Please try again.', ok: false });
+      if(!controller.signal.aborted)setCouponMsg({ text: 'Could not validate. Please try again.', ok: false });
     } finally {
       setChecking(false);
     }
@@ -86,6 +92,7 @@ export default function CartView() {
                   <div className="cv-row-info">
                     <h2 className="cv-row-name"><Link href={`/shop/${item.slug}`}>{item.name}</Link></h2>
                     <p className="cv-row-price">Rs. {item.price.toLocaleString()}</p>
+                    {appliedCoupon?.eligibleLineKeys&&<p className="cv-coupon-note">{appliedCoupon.eligibleLineKeys.includes(`${item.productId}:${item.variantId||''}`)?'Coupon eligible':'Coupon excluded'}</p>}
                     {(item.variantLabel || item.size) && <p className="cv-row-price">{[item.variantLabel,item.size].filter(Boolean).join(' · ')}</p>}
                   </div>
                   <div className="cv-row-qty" role="group" aria-label={`Quantity for ${item.name}`}>
@@ -113,7 +120,7 @@ export default function CartView() {
                 <div className="cv-summary-row cv-summary-total"><span>Total</span><span>Rs. {total.toLocaleString()}</span></div>
               </div>
               <div className="cv-coupon">
-                <input type="text" placeholder="Discount code" value={code} onChange={event => setCode(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); handleApplyCoupon(); } }} aria-label="Discount code" />
+                <input type="text" placeholder="Discount code" value={code} disabled={checking} onChange={event => setCode(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); handleApplyCoupon(); } }} aria-label="Discount code" />
                 <button type="button" onClick={handleApplyCoupon} disabled={checking}>{checking ? 'Checking…' : 'Apply'}</button>
               </div>
               {couponMsg && <p className={`cv-coupon-msg${couponMsg.ok && appliedCoupon ? ' ok' : ''}`} role="status">{couponMsg.ok && !appliedCoupon ? 'Bag updated. Reapply your discount code.' : couponMsg.text}</p>}

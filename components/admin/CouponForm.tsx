@@ -4,10 +4,17 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { CouponDoc } from '@/lib/coupons';
+import type {CouponProductOption} from '@/lib/admin-coupon-products';
+import {CATEGORIES} from '@/lib/categories';
 
 type CouponWithId = CouponDoc & { _id: string };
 
-export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
+function ProductChoices({label,products,selected,onChange}:{label:string;products:CouponProductOption[];selected:string[];onChange:(ids:string[])=>void}){
+ const [search,setSearch]=useState('');const options=[...products,...selected.filter(id=>!products.some(product=>product.id===id)).map(id=>({id,name:'Unavailable product',category:'',couponEligible:false}))];
+ return <fieldset className="admin-coupon-choices"><legend>{label}</legend><input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search products…" value={search} onChange={event=>setSearch(event.target.value)}/><div className="admin-coupon-options">{options.filter(product=>product.name.toLowerCase().includes(search.toLowerCase())).map(product=><label key={product.id}><input type="checkbox" checked={selected.includes(product.id)} onChange={event=>onChange(event.target.checked?[...selected,product.id]:selected.filter(id=>id!==product.id))}/><span>{product.name}{!product.couponEligible&&<small>Coupons disabled on this product</small>}</span></label>)}{!options.length&&<p>Add products to your catalogue first.</p>}</div><p className="admin-hint">{selected.length} selected</p></fieldset>;
+}
+
+export default function CouponForm({ coupon,products=[] }: { coupon?: CouponWithId;products?:CouponProductOption[] }) {
   const router = useRouter();
   const isEdit = Boolean(coupon);
 
@@ -18,6 +25,11 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
   const [showInBanner,setShowInBanner]=useState(coupon?.showInBanner ?? false);
   const [minOrderAmount, setMinOrderAmount] = useState(coupon?.minOrderAmount?.toString() ?? '');
   const [expiresAt, setExpiresAt] = useState(coupon?.expiresAt?.slice(0, 10) ?? '');
+  const [appliesTo,setAppliesTo]=useState(coupon?.appliesTo||'all');
+  const [categories,setCategories]=useState<string[]>(coupon?.categories||[]);
+  const [productIds,setProductIds]=useState<string[]>(coupon?.productIds||[]);
+  const [excludedProductIds,setExcludedProductIds]=useState<string[]>(coupon?.excludedProductIds||[]);
+  const [excludeSaleItems,setExcludeSaleItems]=useState(coupon?.excludeSaleItems||false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,6 +46,7 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
       showInBanner,
       minOrderAmount: minOrderAmount === '' ? null : Number(minOrderAmount),
       expiresAt,
+      appliesTo,categories,productIds,excludedProductIds,excludeSaleItems,
     };
 
     try {
@@ -70,7 +83,7 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
         </div>
       </div>
 
-      <div className="admin-card" style={{ maxWidth: 520 }}>
+      <div className="admin-card" style={{ maxWidth: 680 }}>
         <div className="admin-form-group" style={{ marginBottom: 16 }}>
           <label htmlFor="coupon-code">Code</label>
           <input id="coupon-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required minLength={2} maxLength={40} autoComplete="off" />
@@ -101,12 +114,22 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
               min="0"
               step="0.01"
             />
+            <p className="admin-hint">Counts eligible items only.</p>
           </div>
           <div className="admin-form-group">
             <label htmlFor="coupon-expiry">Expires On (optional)</label>
             <input id="coupon-expiry" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             <p className="admin-hint">Valid until the end of this date in Pakistan.</p>
           </div>
+        </div>
+
+        <div className="admin-coupon-rules">
+          <h2>Eligibility</h2><div className="admin-form-group"><label htmlFor="coupon-applies">Applies to</label><select id="coupon-applies" value={appliesTo} onChange={event=>setAppliesTo(event.target.value as typeof appliesTo)}><option value="all">All products</option><option value="categories">Selected categories</option><option value="products">Selected products</option></select></div>
+          {appliesTo==='categories'&&<fieldset className="admin-coupon-choices"><legend>Eligible categories</legend><div className="admin-coupon-options">{CATEGORIES.filter(category=>category.value!=='all').map(category=><label key={category.value}><input type="checkbox" checked={categories.includes(category.value)} onChange={event=>setCategories(current=>event.target.checked?[...current,category.value]:current.filter(value=>value!==category.value))}/>{category.label}</label>)}</div></fieldset>}
+          {appliesTo==='products'&&<ProductChoices label="Eligible products" products={products} selected={productIds} onChange={setProductIds}/>}
+          <ProductChoices label="Excluded products (optional)" products={products} selected={excludedProductIds} onChange={setExcludedProductIds}/>
+          <label className="admin-coupon-check"><input type="checkbox" checked={excludeSaleItems} onChange={event=>setExcludeSaleItems(event.target.checked)}/> Exclude products already on sale</label>
+          <p className="admin-hint">Discount and minimum spend apply to eligible items only. Excluded products and products with coupons disabled never receive this code. Leave sale exclusion off to allow coupons on sale prices.</p>
         </div>
 
         <div className="admin-toggle-row">

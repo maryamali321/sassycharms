@@ -48,7 +48,7 @@ export default async function AdminCouponsPage() {
                 <td>
                   <strong>{coupon.code}</strong>
                 </td>
-                <td>{coupon.discountType === 'percent' ? `${coupon.value}%` : `Rs. ${coupon.value}`}</td>
+                <td>{coupon.discountType === 'percent' ? `${coupon.value}%` : `Rs. ${coupon.value}`}<small className="admin-coupon-scope">{coupon.appliesTo==='products'?`${coupon.productIds?.length||0} selected products`:coupon.appliesTo==='categories'?`${coupon.categories?.length||0} selected categories`:'All coupon-enabled products'}{coupon.excludedProductIds?.length?` · ${coupon.excludedProductIds.length} excluded`:''}{coupon.excludeSaleItems?' · Sale excluded':''}</small></td>
                 <td>{coupon.minOrderAmount ? `Rs. ${coupon.minOrderAmount}` : '—'}</td>
                 <td>{coupon.expiresAt ? new Date(coupon.expiresAt).toLocaleDateString() : '—'}</td>
                 <td>

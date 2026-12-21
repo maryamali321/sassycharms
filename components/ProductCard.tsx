@@ -7,11 +7,13 @@ import {useRouter} from 'next/navigation';
 import type { Product } from '@/lib/types';
 import { useCart } from './CartProvider';
 import { isGiftingLocked } from '@/lib/gifting-config';
+import {isProductOnSale,productSalePercent} from '@/lib/product-pricing';
 
 export default function ProductCard({ product }: { product: Product }) {
   const router=useRouter();
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const onSale=isProductOnSale(product);const percent=productSalePercent(product);const badge=onSale?(percent?`${percent}% off`:'Sale'):(product.badge==='Sale'?'':product.badge);
 
   function handleAddToBag(e: React.MouseEvent) {
     e.preventDefault();
@@ -35,9 +37,9 @@ export default function ProductCard({ product }: { product: Product }) {
         <div className="sc-card-overlay">
           <span className="sc-card-view-hint">View Details →</span>
         </div>
-        {product.badge ? (
-          <span className={`sc-card-badge sc-card-badge--${product.badge.toLowerCase()}`}>
-            {product.badge}
+        {badge ? (
+          <span className={`sc-card-badge sc-card-badge--${onSale?'sale':product.badge?.toLowerCase()}`}>
+            {badge}
           </span>
         ) : null}
       </Link>
@@ -45,8 +47,8 @@ export default function ProductCard({ product }: { product: Product }) {
         <p className="sc-card-name">{product.name}</p>
         <p className="sc-card-price">
           Rs. {product.price.toLocaleString()}
-          {product.oldPrice ? (
-            <span className="sc-card-old">Rs. {product.oldPrice.toLocaleString()}</span>
+          {onSale ? (
+            <span className="sc-card-old">Rs. {Number(product.oldPrice).toLocaleString()}</span>
           ) : null}
         </p>
         <button

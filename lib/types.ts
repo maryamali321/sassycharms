@@ -18,6 +18,7 @@ export type Product = {
   category: ProductCategory;
   price: number;
   oldPrice?: number;
+  couponEligible?: boolean;
   badge?: ProductBadge;
   rating: number;
   reviews?: number;

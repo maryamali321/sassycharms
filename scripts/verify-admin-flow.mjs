@@ -58,7 +58,7 @@ export async function verifyAdminFlow({browser,context,db,base,adminPassword,pas
  let coupon=await db.collection('coupons').findOne({code:'ADMIN10'});assert.equal(coupon.expiresAt,'2030-12-30T18:59:59.999Z');
  await page.getByRole('row').filter({hasText:'ADMIN10'}).getByRole('link',{name:'Edit',exact:true}).click();await page.getByLabel('Discount Type',{exact:true}).selectOption('fixed');await page.getByLabel('Value (Rs.)',{exact:true}).fill('500');await page.getByLabel('Minimum Order Amount (Rs., optional)',{exact:true}).fill('');await page.getByLabel('Expires On (optional)',{exact:true}).fill('');await page.getByLabel('Active discount',{exact:true}).uncheck();await page.getByRole('button',{name:'Save Changes',exact:true}).click();await page.waitForURL('**/admin/coupons');
  coupon=await db.collection('coupons').findOne({_id:coupon._id});assert.equal(coupon.active,false);assert.equal(coupon.minOrderAmount==null,true);assert.equal(coupon.expiresAt==null,true);
- assert.equal((await request.post(`${base}/api/coupons/validate`,{data:{code:'ADMIN10',subtotal:1500}})).status(),400);
+ const couponProduct=await db.collection('products').findOne({slug:'integration-charm-ring'});assert.equal((await request.post(`${base}/api/coupons/validate`,{data:{code:'ADMIN10',items:[{productId:String(couponProduct._id),quantity:1}]}})).status(),400);
  assert.equal((await request.post(`${base}/api/admin/coupons`,{data:{code:'BAD200',discountType:'percent',value:200}})).status(),400);
  assert.equal((await request.patch(`${base}/api/admin/coupons/${coupon._id}`,{data:{code:'SAASY10'}})).status(),409);
  await capture('coupons-desktop');await capture('coupons-mobile',390,844);

@@ -24,9 +24,14 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
   if(!/^[a-f\d]{24}$/i.test(id))return NextResponse.json({message:'Product not found.'},{status:404});
   const body = await request.json().catch(() => null);
   if (!body) return NextResponse.json({ message: 'Invalid request body.' }, { status: 400 });
+  const db=await getDb();const existingProduct=await db.collection('products').findOne({_id:new ObjectId(id)});
+  if(!existingProduct)return NextResponse.json({message:'Product not found.'},{status:404});
   if((body.price!==undefined && (!Number.isFinite(Number(body.price)) || Number(body.price)<0)) || (body.stockQuantity!==undefined && (!Number.isInteger(Number(body.stockQuantity)) || Number(body.stockQuantity)<0)))return NextResponse.json({message:'Use a non-negative price and whole stock quantity.'},{status:400});
   if(body.category!==undefined && !CATEGORIES.some(item=>item.value===body.category))return NextResponse.json({message:'Choose a valid category.'},{status:400});
   if(body.oldPrice!==undefined && body.oldPrice!=='' && body.oldPrice!==null && (!Number.isFinite(Number(body.oldPrice)) || Number(body.oldPrice)<0))return NextResponse.json({message:'Compare-at price must be a non-negative number.'},{status:400});
+  const original=body.oldPrice===undefined?existingProduct.oldPrice:body.oldPrice;
+  if(original!=null&&original!==''&&Number(original)<=Number(body.price??existingProduct.price))return NextResponse.json({message:'Original price must be higher than the selling price. Clear it to turn the sale off.'},{status:400});
+  if(body.couponEligible!==undefined&&typeof body.couponEligible!=='boolean')return NextResponse.json({message:'Choose whether coupons are allowed on this product.'},{status:400});
 
   const update: Record<string, unknown> = {};
   if(body.variants!==undefined) {
@@ -39,8 +44,9 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
     update.stockQuantity = Number(body.stockQuantity);
   }
   if (body.oldPrice !== undefined) {
-    update.oldPrice = body.oldPrice === '' || body.oldPrice === null ? undefined : Number(body.oldPrice);
+    if(body.oldPrice!==''&&body.oldPrice!==null)update.oldPrice=Number(body.oldPrice);
   }
+  if(body.couponEligible!==undefined)update.couponEligible=body.couponEligible;
   if (body.badge !== undefined) update.badge = body.badge || undefined;
   if (body.rating !== undefined && Number.isFinite(Number(body.rating))) update.rating = Number(body.rating);
   if (body.reviews !== undefined && Number.isFinite(Number(body.reviews))) update.reviews = Number(body.reviews);
@@ -63,10 +69,9 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
     update.slug = slug;
   }
 
-  const db = await getDb();
   const result = await db
     .collection('products')
-    .findOneAndUpdate({ _id: new ObjectId(id) }, { $set: update }, { returnDocument: 'after' });
+    .findOneAndUpdate({ _id: new ObjectId(id) }, { $set: update,...(body.oldPrice===null||body.oldPrice===''?{$unset:{oldPrice:''}}:{}) }, { returnDocument: 'after' });
 
   if (!result) return NextResponse.json({ message: 'Product not found.' }, { status: 404 });
   return NextResponse.json({ ...result, _id: result._id.toString() });

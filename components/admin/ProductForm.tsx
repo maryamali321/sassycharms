@@ -17,7 +17,7 @@ const CATEGORY_OPTIONS = [
   'waist-chains',
   'gifting-studio',
 ];
-const BADGE_OPTIONS = ['', 'New', 'Hot', 'Sale'];
+const BADGE_OPTIONS = ['', 'New', 'Hot'];
 type VariantDraft={id:string;label:string;size:string;price:string;stockQuantity:string};
 
 async function uploadFile(file: File): Promise<string> {
@@ -38,7 +38,9 @@ export default function ProductForm({ product }: { product?: Product }) {
   const [category, setCategory] = useState<Product['category']>(product?.category ?? 'rings');
   const [price, setPrice] = useState(product?.price?.toString() ?? '');
   const [oldPrice, setOldPrice] = useState(product?.oldPrice?.toString() ?? '');
-  const [badge, setBadge] = useState<ProductBadge>(product?.badge ?? '');
+  const [onSale,setOnSale]=useState(Boolean(product?.oldPrice&&product.oldPrice>product.price));
+  const [couponEligible,setCouponEligible]=useState(product?.couponEligible!==false);
+  const [badge, setBadge] = useState<ProductBadge>(product?.badge==='Sale'?'':product?.badge ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [featured, setFeatured] = useState(product?.featured ?? false);
   const [stockQuantity, setStockQuantity] = useState(product?.stockQuantity?.toString() ?? '0');
@@ -89,6 +91,7 @@ export default function ProductForm({ product }: { product?: Product }) {
     }
     setSubmitting(true);
     setError(null);
+    if(onSale&&(!oldPrice||Number(oldPrice)<=Number(price))){setError('Original price must be higher than the selling price.');setSubmitting(false);return;}
     const options=variants.map(option=>({id:option.id,label:option.label.trim(),...(option.size.trim()?{size:option.size.trim()}:{}),...(option.price!==''?{price:Number(option.price)}:{}),stockQuantity:Number(option.stockQuantity)}));
     if(options.some(option=>!option.label || !Number.isInteger(option.stockQuantity) || option.stockQuantity<0 || (option.price!==undefined && (!Number.isFinite(option.price) || option.price<0)))){setError('Each option needs a name, a whole stock quantity and a valid price.');setSubmitting(false);return;}
 
@@ -97,7 +100,8 @@ export default function ProductForm({ product }: { product?: Product }) {
       slug: slug || name,
       category,
       price: Number(price),
-      oldPrice: oldPrice === '' ? null : Number(oldPrice),
+      oldPrice: onSale ? Number(oldPrice) : null,
+      couponEligible,
       badge,
       description,
       featured,
@@ -229,12 +233,11 @@ export default function ProductForm({ product }: { product?: Product }) {
             <div className="admin-form-group" style={{ marginBottom: 14 }}>
               <label htmlFor="product-price">Price (Rs.)</label>
               <input id="product-price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} required min="0" step="0.01" />
+              <p className="admin-hint">The price customers pay, including any product sale.</p>
             </div>
-            <div className="admin-form-group">
-              <label htmlFor="product-old-price">Compare-at Price (Rs., optional)</label>
-              <input id="product-old-price" type="number" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} min="0" step="0.01" />
-              <p className="admin-hint">Shown as a strikethrough to indicate a sale.</p>
-            </div>
+            <div className="admin-toggle-row"><div><p className="admin-toggle-row-label">On sale</p><p className="admin-hint">Show an original price and an automatic discount badge for this product.</p></div><label className="admin-switch"><input type="checkbox" aria-label="On sale" checked={onSale} onChange={event=>setOnSale(event.target.checked)}/><span className="admin-switch-track"/></label></div>
+            {onSale&&<div className="admin-form-group"><label htmlFor="product-old-price">Original price (Rs.)</label><input id="product-old-price" type="number" value={oldPrice} onChange={event=>setOldPrice(event.target.value)} required min="0.01" step="0.01"/><p className="admin-hint">Must be higher than Price (Rs.). Options use their own selling price; a sale appears only when it is below this original price.</p></div>}
+            <div className="admin-toggle-row"><div><p className="admin-toggle-row-label">Allow coupons</p><p className="admin-hint">Turn off to exclude this product from every coupon, even an all-products code.</p></div><label className="admin-switch"><input type="checkbox" aria-label="Allow coupons on this product" checked={couponEligible} onChange={event=>setCouponEligible(event.target.checked)}/><span className="admin-switch-track"/></label></div>
           </div>
 
           <div className="admin-card admin-product-inventory">
@@ -287,6 +290,7 @@ export default function ProductForm({ product }: { product?: Product }) {
                   </option>
                 ))}
               </select>
+              <p className="admin-hint">Sale badges are generated automatically from the pricing section.</p>
             </div>
 
             <div className="admin-toggle-row">

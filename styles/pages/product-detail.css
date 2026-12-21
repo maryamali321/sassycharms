@@ -379,6 +379,7 @@
   letter-spacing: -0.01em;
 }
 
+.pd-coupon-note { font:500 14px/1.5 var(--font-sans); color:var(--burgundy-soft); margin:12px 0; }
 .pd-price-old {
   font-family: var(--font-sans);
   font-size: 1rem;

@@ -31,6 +31,8 @@ export async function POST(request: Request) {
   }
   if(name.length>150 || price<0 || !Number.isInteger(stockQuantity) || stockQuantity<0 || !CATEGORIES.some(item=>item.value===category))return NextResponse.json({message:'Use a valid category, non-negative price and whole stock quantity.'},{status:400});
   if(body.oldPrice!==undefined && body.oldPrice!=='' && body.oldPrice!==null && (!Number.isFinite(Number(body.oldPrice)) || Number(body.oldPrice)<0))return NextResponse.json({message:'Compare-at price must be a non-negative number.'},{status:400});
+  if(body.oldPrice!=null&&body.oldPrice!==''&&Number(body.oldPrice)<=price)return NextResponse.json({message:'Original price must be higher than the selling price. Clear it to turn the sale off.'},{status:400});
+  if(body.couponEligible!==undefined&&typeof body.couponEligible!=='boolean')return NextResponse.json({message:'Choose whether coupons are allowed on this product.'},{status:400});
 
   const slug = slugify(typeof body?.slug === 'string' && body.slug ? body.slug : name);
   if (!slug) {
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
     slug,
     category,
     price,
+    couponEligible:body.couponEligible!==false,
     oldPrice: body?.oldPrice!=null && body.oldPrice!=='' && Number.isFinite(Number(body.oldPrice)) ? Number(body.oldPrice) : undefined,
     badge: typeof body?.badge === 'string' && body.badge ? body.badge : undefined,
     rating: Number.isFinite(Number(body?.rating)) ? Number(body.rating) : 5,
