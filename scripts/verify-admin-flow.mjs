@@ -66,11 +66,36 @@ export async function verifyAdminFlow({browser,context,db,base,adminPassword,pas
  pass('Discount create/edit/delete, Pakistan expiry, clearing optional fields, inactive and invalid/duplicate protection');
 
  await page.goto(`${base}/admin/orders?q=Browser%20Test`);const orderRow=page.getByRole('row').filter({hasText:'Browser Test Customer'});await orderRow.waitFor();
- assert.deepEqual(await orderRow.getByLabel('Order status',{exact:true}).locator('option').allTextContents(),['Pending','Confirmed','Cancelled']);
+ assert.deepEqual(await orderRow.getByLabel('Order status',{exact:true}).locator('option').allTextContents(),['Pending','Confirmed','Delivered','Cancelled','Preparing','On its way']);
+ assert.equal(await orderRow.getByLabel('Order status',{exact:true}).locator('option[value=delivered]').isEnabled(),true);
  await Promise.all([page.waitForResponse(response=>response.url().includes('/api/admin/orders/') && response.request().method()==='PATCH' && response.status()===200),orderRow.getByLabel('Order status',{exact:true}).selectOption('confirmed')]);
  await Promise.all([page.waitForResponse(response=>response.url().includes('/api/admin/orders/') && response.request().method()==='PATCH' && response.status()===200),orderRow.getByLabel('Payment status',{exact:true}).selectOption('paid')]);
  const updatedOrder=await db.collection('orders').findOne({customerName:'Browser Test Customer'});assert.equal(updatedOrder.status,'confirmed');assert.equal(updatedOrder.paymentStatus,'paid');
  await capture('orders-desktop');await capture('orders-mobile',390,844);await orderRow.getByRole('link',{name:'View Details'}).click();await page.getByRole('link',{name:'Contact customer on WhatsApp'}).waitFor();await capture('order-detail-desktop');await capture('order-detail-mobile',390,844);
+ const tracking=await browser.newPage({reducedMotion:'reduce'});await tracking.goto(`${base}/track`);
+ await tracking.getByLabel('Order number',{exact:true}).fill(updatedOrder.orderNumber);await tracking.getByLabel('Phone number',{exact:true}).fill('03294019953');
+ await tracking.getByRole('button',{name:'Track my order',exact:true}).click();await tracking.locator('.track-status[data-status=confirmed]').waitFor();
+ const stockBeforeDelivery=await db.collection('products').find({}).project({stockQuantity:1}).sort({_id:1}).toArray();
+ await Promise.all([page.waitForResponse(response=>response.url().includes('/api/admin/orders/') && response.request().method()==='PATCH' && response.status()===200),page.getByLabel('Order status',{exact:true}).selectOption('delivered')]);
+ await page.getByLabel('Order status',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Order status',{exact:true}).isDisabled(),true);
+ const delivered=await db.collection('orders').findOne({_id:updatedOrder._id});assert.equal(delivered.status,'delivered');assert.equal(delivered.paymentStatus,'paid');assert.ok(delivered.updatedAt);
+ assert.deepEqual(await db.collection('products').find({}).project({stockQuantity:1}).sort({_id:1}).toArray(),stockBeforeDelivery);
+ for(const status of ['pending','confirmed','cancelled'])assert.equal((await request.patch(`${base}/api/admin/orders/${updatedOrder._id}`,{data:{status}})).status(),409);
+ await tracking.getByRole('button',{name:'Track my order',exact:true}).click();await tracking.locator('.track-status[data-status=delivered]').waitFor();
+ assert.match(await tracking.locator('.track-steps [aria-current=step]').innerText(),/Delivered/);
+ assert.equal(await tracking.locator('.track-steps [aria-current=step] .track-step-dot').innerText(),'05');
+ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){await tracking.setViewportSize({width,height});await tracking.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});assert.equal(await tracking.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await tracking.screenshot({path:path.join(output,`tracking-delivered-${name}.png`),fullPage:true});}
+ await tracking.close();
+ await capture('delivered-detail-desktop');await capture('delivered-detail-mobile',390,844);
+ // Test the other direct completion paths with stock-free fixtures in the disposable database only.
+ for(const status of ['pending','processing','packed','shipped']){
+  const {_id,...fixture}=updatedOrder;const inserted=await db.collection('orders').insertOne({...fixture,orderNumber:`SC-STATUS${status.toUpperCase()}`,idempotencyKey:`status-${status}`,status,paymentStatus:'unpaid',items:[]});
+  assert.equal((await request.patch(`${base}/api/admin/orders/${inserted.insertedId}`,{data:{status:'delivered'}})).status(),200);
+  const saved=await db.collection('orders').findOne({_id:inserted.insertedId});assert.equal(saved.status,'delivered');assert.equal(saved.paymentStatus,'unpaid');assert.notEqual(saved.stockRestored,true);
+  await db.collection('orders').deleteOne({_id:inserted.insertedId});
+ }
+ pass('Delivered available immediately in admin list/detail; saved status reaches customer tracking; terminal guards, payment and stock preserved');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.getByRole('button',{name:'Toggle menu'}).click();await page.getByRole('button',{name:'Logout',exact:true}).click();await page.waitForURL('**/admin/login');
  assert.deepEqual(errors,[]);await page.close();pass('Order filters, permitted status/payment updates, detail/WhatsApp layout and logout');
