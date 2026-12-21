@@ -2,28 +2,39 @@
   "name": "saasycharms",
   "version": "1.0.0",
   "private": true,
-  "description": "SaasyCharms \u2013 handcrafted jewellery storefront (Next.js + MongoDB + Cloudinary).",
+  "description": "SaasyCharms – handcrafted jewellery storefront (Next.js + MongoDB + Cloudinary).",
   "scripts": {
-    "dev": "node init && next dev",
-    "build": "node init && next build",
-    "start": "node init && next start",
-    "lint": "eslint .",
-    "seed": "node --env-file=.env.local scripts/seed.mjs"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test:commerce": "node scripts/test-commerce.mjs",
+    "lint": "eslint ."
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@types/three": "^0.187.0",
     "cloudinary": "^2.10.1",
+    "gsap": "^3.15.1",
     "mongodb": "^7.5.0",
     "next": "^16.3.0",
+    "nodemailer": "^10.6.10",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "resend": "^6.50.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.6",
     "@types/node": "^26.2.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "eslint": "^9.17.0",
     "eslint-config-next": "^16.3.0",
+    "mongodb-memory-server": "^12.1.0",
+    "playwright": "^1.66.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.2"
   }
 }

@@ -6,8 +6,19 @@ import { useRouter } from 'next/navigation';
 import type { Product, ProductBadge } from '@/lib/types';
 import { IconBox, IconImage, IconPlus, IconTag } from './icons';
 
-const CATEGORY_OPTIONS = ['rings', 'necklaces', 'earrings', 'bracelets', 'anklets'];
+const CATEGORY_OPTIONS = [
+  'rings',
+  'couple-rings',
+  'locket-sets',
+  'hand-cuffs',
+  'bracelets',
+  'nails',
+  'pendants',
+  'waist-chains',
+  'gifting-studio',
+];
 const BADGE_OPTIONS = ['', 'New', 'Hot', 'Sale'];
+type VariantDraft={id:string;label:string;size:string;price:string;stockQuantity:string};
 
 async function uploadFile(file: File): Promise<string> {
   const formData = new FormData();
@@ -30,7 +41,8 @@ export default function ProductForm({ product }: { product?: Product }) {
   const [badge, setBadge] = useState<ProductBadge>(product?.badge ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [featured, setFeatured] = useState(product?.featured ?? false);
-  const [stockQuantity, setStockQuantity] = useState(product?.stockQuantity?.toString() ?? '10');
+  const [stockQuantity, setStockQuantity] = useState(product?.stockQuantity?.toString() ?? '0');
+  const [variants,setVariants]=useState<VariantDraft[]>((product?.variants || []).map(option=>({id:option.id,label:option.label,size:option.size || '',price:option.price?.toString() || '',stockQuantity:String(option.stockQuantity)})));
   const [images, setImages] = useState<string[]>(
     product ? [product.imageUrl, ...(product.gallery ?? [])].filter(Boolean) : []
   );
@@ -42,11 +54,12 @@ export default function ProductForm({ product }: { product?: Product }) {
   async function handleImagesChange(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     if (files.length === 0) return;
+    if(images.length+files.length>10){setError('Use up to 10 photos per product.');event.target.value='';return;}
+    if(files.some(file=>!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type) || file.size>4*1024*1024)){setError('Choose JPG, PNG, WebP or AVIF photos up to 4 MB each.');event.target.value='';return;}
     setUploading(true);
     setError(null);
     try {
-      const urls = await Promise.all(files.map(uploadFile));
-      setImages((current) => [...current, ...urls]);
+      for(const file of files){const url=await uploadFile(file);setImages(current=>[...current,url]);}
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -76,17 +89,20 @@ export default function ProductForm({ product }: { product?: Product }) {
     }
     setSubmitting(true);
     setError(null);
+    const options=variants.map(option=>({id:option.id,label:option.label.trim(),...(option.size.trim()?{size:option.size.trim()}:{}),...(option.price!==''?{price:Number(option.price)}:{}),stockQuantity:Number(option.stockQuantity)}));
+    if(options.some(option=>!option.label || !Number.isInteger(option.stockQuantity) || option.stockQuantity<0 || (option.price!==undefined && (!Number.isFinite(option.price) || option.price<0)))){setError('Each option needs a name, a whole stock quantity and a valid price.');setSubmitting(false);return;}
 
     const payload = {
       name,
       slug: slug || name,
       category,
       price: Number(price),
-      oldPrice: oldPrice === '' ? undefined : Number(oldPrice),
-      badge: badge || undefined,
+      oldPrice: oldPrice === '' ? null : Number(oldPrice),
+      badge,
       description,
       featured,
       stockQuantity: Number(stockQuantity),
+      variants:options,
       imageUrl: images[0],
       gallery: images.slice(1),
     };
@@ -125,11 +141,11 @@ export default function ProductForm({ product }: { product?: Product }) {
         </div>
       </div>
 
-      {error ? <p className="admin-error" style={{ marginBottom: 16 }}>{error}</p> : null}
+      {error ? <p className="admin-error" role="alert" style={{ marginBottom: 16 }}>{error}</p> : null}
 
       <div className="admin-form-layout">
         <div className="admin-form-main">
-          <div className="admin-card">
+          <div className="admin-card admin-product-basic">
             <p className="admin-card-title">
               <span className="admin-card-title-icon">
                 <IconBox size={14} />
@@ -139,22 +155,22 @@ export default function ProductForm({ product }: { product?: Product }) {
 
             <div className="admin-form-row" style={{ marginBottom: 16 }}>
               <div className="admin-form-group">
-                <label>Name</label>
-                <input value={name} onChange={(e) => setName(e.target.value)} required />
+                <label htmlFor="product-name">Name</label>
+                <input id="product-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={150} />
               </div>
               <div className="admin-form-group">
-                <label>Slug (optional)</label>
-                <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder={name} />
+                <label htmlFor="product-slug">Slug (optional)</label>
+                <input id="product-slug" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder={name} />
               </div>
             </div>
 
             <div className="admin-form-group">
-              <label>Description</label>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} />
+              <label htmlFor="product-description">Description</label>
+              <textarea id="product-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={5} />
             </div>
           </div>
 
-          <div className="admin-card">
+          <div className="admin-card admin-product-photos">
             <p className="admin-card-title">
               <span className="admin-card-title-icon">
                 <IconImage size={14} />
@@ -164,11 +180,12 @@ export default function ProductForm({ product }: { product?: Product }) {
             <p className="admin-hint" style={{ marginBottom: 14 }}>
               The first photo is used everywhere as the main image — click the star on any other photo
               to make it first.
+              {' '}JPG, PNG, WebP or AVIF. Up to 4 MB each, 10 photos per product.
             </p>
 
             <div className="admin-image-manager">
               {images.map((url, index) => (
-                <div className="admin-image-tile" key={url}>
+                <div className="admin-image-tile" key={`${url}-${index}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt="" />
                   {index === 0 ? <span className="admin-image-tile-main-badge">Main</span> : null}
@@ -178,6 +195,7 @@ export default function ProductForm({ product }: { product?: Product }) {
                         type="button"
                         className="admin-image-tile-set-main"
                         title="Set as main image"
+                        aria-label={`Set photo ${index+1} as main image`}
                         onClick={() => setAsMain(index)}
                       >
                         ★
@@ -187,6 +205,7 @@ export default function ProductForm({ product }: { product?: Product }) {
                       type="button"
                       className="admin-image-tile-remove"
                       title="Remove"
+                      aria-label={`Remove photo ${index+1}`}
                       onClick={() => removeImage(index)}
                     >
                       ×
@@ -198,41 +217,48 @@ export default function ProductForm({ product }: { product?: Product }) {
               <label className="admin-image-upload-tile">
                 {uploading ? '…' : <IconPlus size={20} />}
                 {uploading ? 'Uploading' : 'Add Photo'}
-                <input type="file" accept="image/*" multiple onChange={handleImagesChange} disabled={uploading} />
+                <input type="file" aria-label="Product photos" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={handleImagesChange} disabled={uploading || images.length>=10} />
               </label>
             </div>
           </div>
         </div>
 
         <div className="admin-form-side">
-          <div className="admin-card">
+          <div className="admin-card admin-product-pricing">
             <p className="admin-card-title">Pricing</p>
             <div className="admin-form-group" style={{ marginBottom: 14 }}>
-              <label>Price (Rs.)</label>
-              <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required min="0" />
+              <label htmlFor="product-price">Price (Rs.)</label>
+              <input id="product-price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} required min="0" step="0.01" />
             </div>
             <div className="admin-form-group">
-              <label>Compare-at Price (Rs., optional)</label>
-              <input type="number" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} min="0" />
+              <label htmlFor="product-old-price">Compare-at Price (Rs., optional)</label>
+              <input id="product-old-price" type="number" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} min="0" step="0.01" />
               <p className="admin-hint">Shown as a strikethrough to indicate a sale.</p>
             </div>
           </div>
 
-          <div className="admin-card">
+          <div className="admin-card admin-product-inventory">
             <p className="admin-card-title">Inventory</p>
+            <p className="admin-hint">Add sizes or colours when customers need to choose an option. Leave the price blank to use the main price.</p>
+            {variants.map((option,index)=><fieldset key={option.id} className="admin-variant-row"><legend>Option {index+1}</legend><div className="admin-variant-fields">{(['label','size','price','stockQuantity'] as const).map(field=><div className="admin-form-group" key={field}><label htmlFor={`${option.id}-${field}`}>{field==='label'?'Option name':field==='size'?'Size (optional)':field==='price'?'Price (Rs., optional)':'Stock'}</label><input id={`${option.id}-${field}`} type={field==='price'||field==='stockQuantity'?'number':'text'} min={field==='price'||field==='stockQuantity'?0:undefined} step={field==='price'?'0.01':field==='stockQuantity'?'1':undefined} required={field==='label'||field==='stockQuantity'} maxLength={field==='label'?100:field==='size'?40:undefined} value={option[field]} onChange={event=>setVariants(current=>current.map(item=>item.id===option.id?{...item,[field]:event.target.value}:item))} /></div>)}</div><button type="button" className="admin-btn-danger" aria-label={`Remove option ${index+1}`} onClick={()=>setVariants(current=>current.filter(item=>item.id!==option.id))}>Remove option</button></fieldset>)}
+            <button type="button" className="admin-btn-secondary" disabled={variants.length>=50} onClick={()=>setVariants(current=>[...current,{id:`option-${crypto.randomUUID().slice(0,12)}`,label:'',size:'',price:'',stockQuantity:'0'}])}>+ Add size / option</button>
             <div className="admin-form-group">
-              <label>Stock Quantity</label>
+              <label htmlFor="product-stock">Stock Quantity</label>
               <input
+                id="product-stock"
                 type="number"
-                value={stockQuantity}
+                value={variants.length?variants.reduce((sum,option)=>sum+(Number(option.stockQuantity)||0),0):stockQuantity}
+                readOnly={variants.length>0}
                 onChange={(e) => setStockQuantity(e.target.value)}
                 required
                 min="0"
+                step="1"
               />
+              {variants.length>0&&<p className="admin-hint">Calculated from the option stock above.</p>}
             </div>
           </div>
 
-          <div className="admin-card">
+          <div className="admin-card admin-product-organization">
             <p className="admin-card-title">
               <span className="admin-card-title-icon">
                 <IconTag size={14} />
@@ -241,19 +267,20 @@ export default function ProductForm({ product }: { product?: Product }) {
             </p>
 
             <div className="admin-form-group" style={{ marginBottom: 14 }}>
-              <label>Category</label>
-              <select value={category} onChange={(e) => setCategory(e.target.value as Product['category'])}>
+              <label htmlFor="product-category">Category</label>
+              <select id="product-category" value={category} onChange={(e) => setCategory(e.target.value as Product['category'])}>
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
                 ))}
               </select>
+              {category==='gifting-studio'&&<p className="admin-hint">Future gifts remain unavailable to purchase while Gifting Studio is Coming Soon.</p>}
             </div>
 
             <div className="admin-form-group" style={{ marginBottom: 14 }}>
-              <label>Badge</label>
-              <select value={badge} onChange={(e) => setBadge(e.target.value as ProductBadge)}>
+              <label htmlFor="product-badge">Badge</label>
+              <select id="product-badge" value={badge} onChange={(e) => setBadge(e.target.value as ProductBadge)}>
                 {BADGE_OPTIONS.map((b) => (
                   <option key={b} value={b}>
                     {b || 'None'}
@@ -268,7 +295,7 @@ export default function ProductForm({ product }: { product?: Product }) {
                 <p className="admin-toggle-row-hint">Show on the homepage</p>
               </div>
               <label className="admin-switch">
-                <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
+                <input type="checkbox" aria-label="Featured product" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
                 <span className="admin-switch-track" />
               </label>
             </div>

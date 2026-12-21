@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+import Link from 'next/link';
 
 export default function AdminLoginForm() {
   const router = useRouter();
@@ -37,22 +39,27 @@ export default function AdminLoginForm() {
   return (
     <div className="admin-login-page">
       <form className="admin-login-box" onSubmit={handleSubmit}>
-        <span className="admin-login-mark">S</span>
-        <h1>SaasyCharms Admin</h1>
+        <Image className="admin-login-logo" src="/logo-sassy.jpg" alt="Sassy Charms" width={76} height={76} />
+        <p className="admin-eyebrow">SASSY CHARMS / STORE STUDIO</p>
+        <h1>Welcome back.</h1>
+        <p className="admin-lead">Your boutique, behind the scenes.</p>
         <div className="admin-form-group">
-          <label>Password</label>
+          <label htmlFor="admin-password">Admin password</label>
           <input
+            id="admin-password"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoFocus
+            autoComplete="current-password"
             required
           />
         </div>
-        {error ? <p className="admin-error">{error}</p> : null}
+        {error ? <p className="admin-error" role="alert">{error}</p> : null}
         <button type="submit" className="admin-btn-primary" disabled={submitting}>
           {submitting ? 'Logging in…' : 'Log In'}
         </button>
+        <Link href="/" className="admin-login-back">Back to the boutique ↗</Link>
       </form>
     </div>
   );

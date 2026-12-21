@@ -1,18 +1,18 @@
 /* ===== ANNOUNCEMENT BAR ===== */
 .announcement-bar {
-  background: linear-gradient(90deg, var(--rose), var(--pink-dark), var(--rose));
-  color: #fff;
+  background: var(--burgundy);
+  color: var(--creme);
   text-align: center;
   padding: 10px 12px;
-  font-size: 11px;
-  letter-spacing: 0.3px;
+  font-size: 14px;
+  letter-spacing: 0.14em;
   font-family: var(--font-sans);
+  font-weight: 500;
 }
 
 @media (min-width: 480px) {
   .announcement-bar {
     padding: 10px 16px;
-    font-size: 13px;
-    letter-spacing: 0.5px;
+    font-size: 14px;
   }
 }

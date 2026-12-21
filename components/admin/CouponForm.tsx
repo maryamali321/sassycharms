@@ -30,8 +30,8 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
       discountType,
       value: Number(value),
       active,
-      minOrderAmount: minOrderAmount === '' ? undefined : Number(minOrderAmount),
-      expiresAt: expiresAt || undefined,
+      minOrderAmount: minOrderAmount === '' ? null : Number(minOrderAmount),
+      expiresAt,
     };
 
     try {
@@ -70,50 +70,53 @@ export default function CouponForm({ coupon }: { coupon?: CouponWithId }) {
 
       <div className="admin-card" style={{ maxWidth: 520 }}>
         <div className="admin-form-group" style={{ marginBottom: 16 }}>
-          <label>Code</label>
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required />
+          <label htmlFor="coupon-code">Code</label>
+          <input id="coupon-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required minLength={2} maxLength={40} autoComplete="off" />
         </div>
 
         <div className="admin-form-row" style={{ marginBottom: 16 }}>
           <div className="admin-form-group">
-            <label>Discount Type</label>
-            <select value={discountType} onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}>
+            <label htmlFor="coupon-type">Discount Type</label>
+            <select id="coupon-type" value={discountType} onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}>
               <option value="percent">Percentage off</option>
               <option value="fixed">Fixed amount off (Rs.)</option>
             </select>
           </div>
           <div className="admin-form-group">
-            <label>Value ({discountType === 'percent' ? '%' : 'Rs.'})</label>
-            <input type="number" value={value} onChange={(e) => setValue(e.target.value)} required min="0" />
+            <label htmlFor="coupon-value">Value ({discountType === 'percent' ? '%' : 'Rs.'})</label>
+            <input id="coupon-value" type="number" value={value} onChange={(e) => setValue(e.target.value)} required min="0.01" max={discountType==='percent'?100:undefined} step="0.01" />
           </div>
         </div>
 
         <div className="admin-form-row" style={{ marginBottom: 16 }}>
           <div className="admin-form-group">
-            <label>Minimum Order Amount (Rs., optional)</label>
+            <label htmlFor="coupon-minimum">Minimum Order Amount (Rs., optional)</label>
             <input
+              id="coupon-minimum"
               type="number"
               value={minOrderAmount}
               onChange={(e) => setMinOrderAmount(e.target.value)}
               min="0"
+              step="0.01"
             />
           </div>
           <div className="admin-form-group">
-            <label>Expires On (optional)</label>
-            <input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+            <label htmlFor="coupon-expiry">Expires On (optional)</label>
+            <input id="coupon-expiry" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+            <p className="admin-hint">Valid until the end of this date in Pakistan.</p>
           </div>
         </div>
 
         <div className="admin-toggle-row">
           <p className="admin-toggle-row-label">Active</p>
           <label className="admin-switch">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            <input type="checkbox" aria-label="Active discount" checked={active} onChange={(e) => setActive(e.target.checked)} />
             <span className="admin-switch-track" />
           </label>
         </div>
       </div>
 
-      {error ? <p className="admin-error" style={{ marginTop: 16, maxWidth: 520 }}>{error}</p> : null}
+      {error ? <p className="admin-error" role="alert" style={{ marginTop: 16, maxWidth: 520 }}>{error}</p> : null}
     </form>
   );
 }

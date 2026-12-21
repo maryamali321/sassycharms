@@ -1,217 +1,56 @@
 /* =========================================
-   Cart Page – mobile-first
+   Cart Page Ã¢â‚¬â€ modern Gen-Z luxury
    ========================================= */
 
-.cart-page {
-  padding: 48px 6% 90px;
-}
-
-.cart-empty {
-  text-align: center;
-  padding: 60px 20px;
-}
-
-.cart-empty-icon { font-size: 3rem; margin-bottom: 16px; }
-
-.cart-empty h2 {
-  font-family: var(--font-serif);
-  font-size: 1.6rem;
-  color: var(--text-dark);
-  margin-bottom: 8px;
-}
-
-.cart-empty p { color: var(--text-mid); margin-bottom: 24px; }
-
-.cart-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-
-.cart-items {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.cart-item {
-  display: grid;
-  grid-template-columns: 64px 1fr auto;
-  grid-template-areas:
-    'img info remove'
-    'qty qty total';
-  align-items: center;
-  gap: 12px 16px;
-  background: #fff;
-  border: 1px solid var(--pink-light);
-  border-radius: 16px;
-  padding: 14px;
-}
-
-.cart-item-img {
-  grid-area: img;
+.cv-page {
   position: relative;
-  width: 64px;
-  height: 64px;
-  border-radius: 12px;
-  overflow: hidden;
-  flex-shrink: 0;
+  background: var(--page-blush);
+  min-height: 100vh;
 }
 
-.cart-item-info { grid-area: info; }
-
-.cart-item-info h4 {
-  font-family: var(--font-serif);
-  font-size: 1rem;
-  color: var(--text-dark);
+/* Inner-page nav Ã¢â‚¬â€ full styles so /cart works without importing about.css */
+.ip-nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 40px;
+  background: rgba(238,228,218,0.88);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(219,196,172,0.25);
+}
+.ip-nav-logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.ip-nav-logo-mark .brand-logo-img {
+  width: 44px !important; height: 44px !important;
+  box-shadow: 0 0 0 3px rgba(222,154,180,0.65), 0 0 18px 6px rgba(222,130,170,0.4), 0 4px 16px rgba(77,14,19,0.16) !important;
+  animation: ipLogoPulse 3s ease-in-out infinite !important;
+}
+.ip-nav-logo-mark .brand-logo,
+.ip-nav-logo-mark .brand-logo-link { display: flex; align-items: center; }
+.ip-nav-logo-name {
+  font-family: var(--font-serif); font-size: 17px; font-weight: 500;
+  color: var(--burgundy); letter-spacing: 0.06em; white-space: nowrap; text-decoration: none;
+}
+.ip-nav-links { display: flex; align-items: center; gap: 28px; flex-shrink: 0; }
+.ip-nav-link {
+  font-family: var(--font-sans); font-size: 14px; letter-spacing: 0.16em;
+  text-transform: uppercase; font-weight: 500; color: var(--burgundy);
+  text-decoration: none; opacity: 0.6; transition: opacity 0.2s;
+}
+.ip-nav-link:hover, .ip-nav-link.active { opacity: 1; }
+.ip-nav-cart {
+  position: relative; color: var(--burgundy); text-decoration: none;
+  display: flex; align-items: center; transition: transform 0.2s;
+}
+.ip-nav-cart:hover { transform: scale(1.1); }
+.ip-nav-count {
+  position: absolute; top: -6px; right: -8px;
+  background: var(--burgundy); color: var(--creme);
+  font-size: 14px; font-weight: 700; min-width: 16px; height: 16px;
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-sans);
+}
+@media (max-width: 480px) {
+  .ip-nav { padding: 10px 16px; }
+  .ip-nav-logo-name { display: none; }
 }
 
-.cart-item-price { color: var(--text-light); font-size: 13px; }
-
-.cart-item-remove {
-  grid-area: remove;
-  background: none;
-  border: none;
-  color: var(--text-light);
-  cursor: pointer;
-  font-size: 15px;
-  padding: 6px;
-}
-
-.cart-item-remove:hover { color: var(--rose); }
-
-.cart-item-qty {
-  grid-area: qty;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-self: start;
-}
-
-.cart-item-qty button {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--pink-light);
-  background: var(--off-white);
-  color: var(--text-dark);
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-}
-
-.cart-item-qty span { min-width: 18px; text-align: center; font-size: 14px; }
-
-.cart-item-total {
-  grid-area: total;
-  justify-self: end;
-  font-weight: 600;
-  color: var(--rose);
-  font-size: 14px;
-}
-
-.cart-summary {
-  background: #fff;
-  border-radius: 20px;
-  padding: 28px 24px;
-  box-shadow: 0 12px 48px var(--shadow);
-  align-self: flex-start;
-}
-
-.cart-summary h3 {
-  font-family: var(--font-serif);
-  font-size: 1.3rem;
-  color: var(--text-dark);
-  margin-bottom: 18px;
-}
-
-.cart-summary-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  color: var(--text-mid);
-  padding: 8px 0;
-}
-
-.cart-summary-discount { color: var(--rose); }
-
-.cart-summary-total {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--text-dark);
-  border-top: 1px solid var(--pink-light);
-  margin-top: 8px;
-  padding-top: 14px;
-}
-
-.cart-coupon {
-  display: flex;
-  gap: 10px;
-  margin: 18px 0 6px;
-}
-
-.cart-coupon input {
-  flex: 1;
-  padding: 12px 14px;
-  border: 1.5px solid var(--pink-light);
-  border-radius: 10px;
-  font-size: 13px;
-  background: var(--off-white);
-  outline: none;
-}
-
-.cart-coupon input:focus { border-color: var(--pink-dark); background: #fff; }
-
-.cart-coupon button {
-  padding: 12px 18px;
-  border-radius: 10px;
-  border: none;
-  background: var(--text-dark);
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.cart-coupon-message { font-size: 13px; color: var(--text-mid); margin-bottom: 10px; }
-
-.cart-checkout-btn {
-  width: 100%;
-  justify-content: center;
-  border: none;
-  cursor: pointer;
-  margin-top: 12px;
-}
-
-.cart-note {
-  font-size: 12px;
-  color: var(--text-light);
-  text-align: center;
-  margin-top: 12px;
-}
-
-@media (min-width: 768px) {
-  .cart-item {
-    grid-template-columns: 80px 2fr 1fr 1fr auto;
-    grid-template-areas: 'img info qty total remove';
-  }
-
-  .cart-item-img { width: 80px; height: 80px; }
-
-  .cart-item-qty { justify-self: center; }
-}
-
-@media (min-width: 1024px) {
-  .cart-layout {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  .cart-items { flex: 2; }
-
-  .cart-summary {
-    flex: 1;
-    position: sticky;
-    top: 100px;
-    min-width: 320px;
-  }
-}
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Shared eyebrow Ã¢â€â‚¬Ã¢â€â‚¬ */

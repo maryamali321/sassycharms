@@ -1,142 +1,431 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import type { Product } from '@/lib/types';
+import { CATEGORIES } from '@/lib/categories';
 import { useCart } from './CartProvider';
+import { isGiftingLocked } from '@/lib/gifting-config';
 
+/* ── Category eyebrow labels ─────────────────────────────── */
+const CATEGORY_EDITS: Record<string, string> = {
+  'rings':        'The Ring Edit',
+  'couple-rings': 'The Couple Edit',
+  'locket-sets':  'The Locket Edit',
+  'hand-cuffs':   'The Cuff Edit',
+  'bracelets':    'The Bracelet Edit',
+  'nails':        'The Nail Edit',
+  'pendants':     'The Pendant Edit',
+  'waist-chains': 'The Chain Edit',
+};
+
+/* ── Accordion content ───────────────────────────────────── */
 const ACCORDION_SECTIONS = [
   {
-    title: 'Details & Care',
-    body: 'Avoid contact with water, perfume, and lotion. Store in the pouch provided when not worn, away from direct sunlight, to keep the finish looking new for longer.',
+    title: 'The little details',
+    body: 'Each piece is inspected before packing to make sure it reaches you looking perfect. If you have any questions about your order, just message us on WhatsApp.',
   },
   {
-    title: 'Shipping & Delivery',
-    body: 'Free shipping on all orders across Pakistan, with Cash on Delivery available everywhere. Once you check out on WhatsApp, our team confirms your order and delivery timeline directly with you.',
+    title: 'Keep it sparkling',
+    body: 'Store in the pouch provided when not wearing. Avoid contact with water, perfume, and lotions. Remove before swimming or sleeping to keep the finish looking new for longer.',
+  },
+  {
+    title: 'Delivery & payment',
+    body: 'We deliver across Pakistan. Cash on Delivery is available everywhere. After you place your order on WhatsApp, our team will confirm your order and delivery timeline with you directly.',
   },
 ];
 
-export default function ProductDetail({ product }: { product: Product }) {
-  const { addItem } = useCart();
-  const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
-  const [openSection, setOpenSection] = useState<number | null>(0);
-  const images = [product.imageUrl, ...(product.gallery ?? [])];
-  const [activeImage, setActiveImage] = useState(images[0]);
+/* ── Favourites (localStorage) ───────────────────────────── */
+function useFavourite(productId: string) {
+  const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
-  function handleAddToBag() {
-    addItem(product, quantity);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1500);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('saasycharms-favs');
+      if (raw) {
+        const favs = new Set(JSON.parse(raw) as string[]);
+        setSaved(favs.has(productId));
+      }
+    } catch { /* ignore */ }
+    setHydrated(true);
+  }, [productId]);
+
+  function toggle() {
+    try {
+      const raw = localStorage.getItem('saasycharms-favs');
+      const favs = new Set(raw ? (JSON.parse(raw) as string[]) : []);
+      if (favs.has(productId)) { favs.delete(productId); setSaved(false); }
+      else                      { favs.add(productId);    setSaved(true);  }
+      localStorage.setItem('saasycharms-favs', JSON.stringify([...favs]));
+    } catch { /* ignore */ }
   }
 
-  const outOfStock = product.stockQuantity <= 0;
-  const lowStock = !outOfStock && product.stockQuantity <= 5;
+  return { saved: hydrated ? saved : false, toggle };
+}
+
+/* ── Component ───────────────────────────────────────────── */
+export default function ProductDetail({ product }: { product: Product }) {
+  const { addItem } = useCart();
+  const { saved, toggle: toggleFav } = useFavourite(product._id);
+
+  const images = [product.imageUrl, ...(product.gallery ?? [])];
+  const [activeIdx,    setActiveIdx]    = useState(0);
+  const [quantity,     setQuantity]     = useState(1);
+  const [variantId,setVariantId]=useState(product.variants?.find(option=>option.stockQuantity>0)?.id || '');
+  const selectedVariant=product.variants?.find(option=>option.id===variantId);
+  const availableStock=selectedVariant?.stockQuantity ?? product.stockQuantity;
+  const [added,        setAdded]        = useState(false);
+  const [openSection,  setOpenSection]  = useState<number | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [showSticky,   setShowSticky]   = useState(false);
+
+  const actionsRef = useRef<HTMLDivElement>(null);
+
+  const comingSoon=isGiftingLocked(product);
+  const outOfStock = product.stockQuantity <= 0 || (Boolean(product.variants?.length) && (!selectedVariant || selectedVariant.stockQuantity<=0));
+  const lowStock   = !comingSoon && !outOfStock && product.stockQuantity <= 5;
+
+  const activeImage    = images[activeIdx];
+  const categoryLabel  = CATEGORIES.find(c => c.value === product.category)?.label ?? product.category;
+  const eyebrow        = CATEGORY_EDITS[product.category] ?? categoryLabel;
+
+  /* Escape key closes lightbox */
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setLightboxOpen(false); }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [lightboxOpen]);
+
+  /* Sticky bar: appear when "Add to Bag" scrolls out of view */
+  useEffect(() => {
+    const el = actionsRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setShowSticky(!entry.isIntersecting),
+      { threshold: 0, rootMargin: '0px 0px -20px 0px' },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [outOfStock]);
+
+  function handleAddToBag() {
+    if (outOfStock || comingSoon || added) return;
+    addItem(product, quantity, variantId || undefined);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1800);
+  }
+
+  function openLightbox() { setLightboxOpen(true); }
+  function closeLightbox() { setLightboxOpen(false); }
 
   return (
-    <div className="product-detail">
-      <div className="product-detail-gallery">
-        <div className="product-detail-main-img">
-          <Image src={activeImage} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" style={{ objectFit: 'cover' }} priority />
-          {product.badge ? <span className={`badge-${product.badge.toLowerCase()}`}>{product.badge}</span> : null}
-          {lowStock ? <span className="product-detail-scarcity-tag">Only {product.stockQuantity} Left</span> : null}
+    <div className="pd-layout">
+
+      {/* ── Gallery column ── */}
+      <div className="pd-gallery">
+        <div className="pd-gallery-glow" aria-hidden="true" />
+
+        {/* Main image */}
+        <div
+          className="pd-gallery-frame"
+          onClick={openLightbox}
+          role="button"
+          tabIndex={0}
+          aria-label="Open full image"
+          onKeyDown={e => e.key === 'Enter' && openLightbox()}
+        >
+          <Image
+            src={activeImage}
+            alt={product.name}
+            fill
+            sizes="(max-width: 1024px) 100vw, 55vw"
+            className="pd-gallery-img"
+            style={{ objectFit: 'cover' }}
+            priority
+          />
+
+          {product.badge && (
+            <span className={`pd-badge pd-badge-${product.badge.toLowerCase()}`} aria-label={product.badge}>
+              {product.badge}
+            </span>
+          )}
+
+          {lowStock && (
+            <span className="pd-gallery-scarcity">
+              Only {product.stockQuantity} left
+            </span>
+          )}
+
+          <span className="pd-gallery-label" aria-hidden="true">A closer look</span>
+
+          <button
+            type="button"
+            className="pd-gallery-expand"
+            aria-label="View full image"
+            onClick={e => { e.stopPropagation(); openLightbox(); }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+            </svg>
+          </button>
         </div>
+
+        {/* Thumbnails when multiple images */}
         {images.length > 1 ? (
-          <div className="product-detail-thumbs">
-            {images.map((image) => (
+          <div className="pd-thumbs" role="list" aria-label="Product images">
+            {images.map((img, idx) => (
               <button
-                key={image}
+                key={img + idx}
                 type="button"
-                className={image === activeImage ? 'active' : ''}
-                onClick={() => setActiveImage(image)}
+                role="listitem"
+                className={`pd-thumb-btn${idx === activeIdx ? ' active' : ''}`}
+                onClick={() => setActiveIdx(idx)}
+                aria-label={`View image ${idx + 1}`}
+                aria-pressed={idx === activeIdx}
               >
-                <Image src={image} alt="" fill sizes="80px" style={{ objectFit: 'cover' }} />
+                <Image src={img} alt="" fill sizes="80px" style={{ objectFit: 'cover' }} />
               </button>
             ))}
           </div>
-        ) : null}
+        ) : (
+          <div className="pd-dots" aria-hidden="true">
+            <span className="pd-dot active" />
+          </div>
+        )}
       </div>
 
-      <div className="product-detail-info">
-        <p className="product-category">{product.category}</p>
-        <h1>{product.name}</h1>
-        <p className="price product-detail-price">
-          Rs. {product.price.toLocaleString()}
-          {product.oldPrice ? <span className="price-old">Rs. {product.oldPrice.toLocaleString()}</span> : null}
-        </p>
-        {product.description ? <p className="product-detail-description">{product.description}</p> : null}
+      {/* ── Info column ── */}
+      <div className="pd-info">
 
-        {lowStock ? (
-          <div className="product-detail-scarcity">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v6M12 16v6M4.9 4.9l4.2 4.2M14.9 14.9l4.2 4.2M2 12h6M16 12h6M4.9 19.1l4.2-4.2M14.9 9.1l4.2-4.2" />
+        {/* Eyebrow + fav */}
+        <div className="pd-info-top">
+          <p className="pd-eyebrow">{eyebrow}</p>
+          <button
+            type="button"
+            className={`pd-fav-btn${saved ? ' saved' : ''}`}
+            onClick={toggleFav}
+            aria-label={saved ? 'Remove from saved' : 'Save for later'}
+            aria-pressed={saved}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
-            Only {product.stockQuantity} left — handcrafted in small batches
-          </div>
-        ) : (
-          <p className={`product-detail-stock${outOfStock ? ' out' : ''}`}>
-            {outOfStock ? 'Out of stock' : `In stock (${product.stockQuantity} available)`}
-          </p>
-        )}
+          </button>
+        </div>
 
-        {!outOfStock ? (
-          <div className="product-detail-actions">
-            <div className="product-detail-qty">
-              <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
-                −
-              </button>
-              <span>{quantity}</span>
+        <h1 className="pd-name">{product.name}</h1>
+
+        {/* Price */}
+        <div className="pd-price-row">
+          <span className="pd-price">Rs. {(selectedVariant?.price ?? product.price).toLocaleString()}</span>
+          {product.oldPrice ? (
+            <>
+              <span className="pd-price-old">Rs. {product.oldPrice.toLocaleString()}</span>
+              <span className="pd-price-save">
+                {Math.round((1 - product.price / product.oldPrice) * 100)}% off
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        {product.description ? (
+          <p className="pd-description">{product.description}</p>
+        ) : null}
+
+        {/* Stock status */}
+        <div className={`pd-stock${outOfStock ? ' out-stock' : lowStock ? ' low-stock' : ' in-stock'}`}>
+          <span className="pd-stock-dot" aria-hidden="true" />
+          <span>
+            {comingSoon?'Coming Soon':outOfStock
+              ? 'Out of stock'
+              : lowStock
+                ? `Only ${product.stockQuantity} left`
+                : 'In stock'}
+          </span>
+        </div>
+
+        {Boolean(product.variants?.length) && <label style={{display:'grid',gap:8,margin:'18px 0',fontWeight:600,fontSize:14}}>Size / option<select aria-label="Size or variant" value={variantId} onChange={event=>{setVariantId(event.target.value);setQuantity(1);}} style={{padding:12,borderRadius:10,border:'1px solid #cba49f',background:'#f8eff1',color:'#4d0e13',font:'inherit'}}>{product.variants!.map(option=><option value={option.id} key={option.id} disabled={option.stockQuantity<=0}>{option.label}{option.size?` · ${option.size}`:''}{option.stockQuantity<=0?' — sold out':''}</option>)}</select></label>}
+        {/* Quantity + Add to Bag */}
+        {comingSoon&&<p className="pd-stock">Gifting Studio — Coming Soon. Purchasing is not available yet.</p>}
+        {!outOfStock && !comingSoon ? (
+          <div className="pd-actions" ref={actionsRef}>
+            <div className="pd-qty" role="group" aria-label="Quantity">
               <button
                 type="button"
-                onClick={() => setQuantity((q) => Math.min(product.stockQuantity, q + 1))}
+                className="pd-qty-btn"
+                onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                disabled={quantity <= 1}
+                aria-label="Decrease quantity"
+              >
+                −
+              </button>
+              <span className="pd-qty-num" aria-live="polite" aria-atomic="true">{quantity}</span>
+              <button
+                type="button"
+                className="pd-qty-btn"
+                onClick={() => setQuantity(q => Math.min(availableStock, q + 1))}
+                disabled={quantity >= availableStock}
+                aria-label="Increase quantity"
               >
                 +
               </button>
             </div>
+
             <button
               type="button"
-              className="btn-primary product-detail-add-btn"
+              className={`pd-add-btn${added ? ' added' : ''}`}
               onClick={handleAddToBag}
-              style={added ? { background: 'var(--gold)' } : undefined}
+              disabled={added}
             >
-              {added ? '✓ Added to Bag' : 'Add to Bag'}
+              {added ? (
+                '✓ Added to Bag'
+              ) : (
+                <>
+                  Add to Bag
+                  <span className="pd-add-btn-arrow" aria-hidden="true">→</span>
+                </>
+              )}
             </button>
           </div>
         ) : null}
-        <p className="product-detail-whatsapp-hint">No payment needed now — you&apos;ll confirm your order with us on WhatsApp.</p>
 
-        <div className="product-detail-trust-row">
-          <div>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M12 2 3 7l9 5 9-5-9-5Z" /><path d="M3 12l9 5 9-5" /></svg>
-            <p>Handcrafted<br />quality</p>
+        {outOfStock && !comingSoon ? (
+          <p className="pd-out-hint">This item is currently out of stock. Check back soon.</p>
+        ) : null}
+
+        <p className="pd-whatsapp-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8a19.79 19.79 0 01-3.07-8.63A2 2 0 012 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+          </svg>
+          Website checkout. WhatsApp support is optional.
+        </p>
+
+        {/* Trust strip */}
+        <div className="pd-trust" aria-label="Service information">
+          <div className="pd-trust-item">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M12 2 3 7l9 5 9-5-9-5Z"/>
+              <path d="M3 12l9 5 9-5"/>
+            </svg>
+            <span className="pd-trust-label">Made for<br/>your style</span>
           </div>
-          <div>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M1 3h15v13H1z" /><path d="M16 8h4l3 3v5h-7V8Z" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>
-            <p>Free shipping<br />in Pakistan</p>
+          <div className="pd-trust-item">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M1 3h15v13H1z"/>
+              <path d="M16 8h4l3 3v5h-7V8Z"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+            <span className="pd-trust-label">Delivery<br/>in Pakistan</span>
           </div>
-          <div>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M2 10h20" /></svg>
-            <p>Cash on<br />Delivery</p>
+          <div className="pd-trust-item">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <path d="M2 10h20"/>
+            </svg>
+            <span className="pd-trust-label">Cash on<br/>delivery*</span>
           </div>
         </div>
 
-        <div className="product-detail-accordion">
+        {/* Accordions */}
+        <div className="pd-accordion">
           {ACCORDION_SECTIONS.map((section, index) => (
-            <div className="accordion-item" key={section.title}>
+            <div className="pd-accordion-item" key={section.title}>
               <button
                 type="button"
-                className="accordion-trigger"
-                onClick={() => setOpenSection((current) => (current === index ? null : index))}
+                className="pd-accordion-trigger"
+                onClick={() => setOpenSection(curr => curr === index ? null : index)}
                 aria-expanded={openSection === index}
               >
                 <span>{section.title}</span>
-                <span className="accordion-icon">{openSection === index ? '−' : '+'}</span>
+                <span className="pd-accordion-icon" aria-hidden="true">
+                  {openSection === index ? '−' : '+'}
+                </span>
               </button>
-              {openSection === index ? <p className="accordion-body">{section.body}</p> : null}
+              <div className={`pd-accordion-body-wrap${openSection === index ? ' open' : ''}`}>
+                <div className="pd-accordion-body-inner">
+                  <p className="pd-accordion-body">{section.body}</p>
+                </div>
+              </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* ── Lightbox ── */}
+      {lightboxOpen && createPortal(
+        <div
+          className="pd-lightbox"
+          onClick={closeLightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product image fullscreen view"
+        >
+          <button
+            type="button"
+            className="pd-lightbox-close"
+            aria-label="Close fullscreen view"
+            onClick={closeLightbox}
+          >
+            ✕
+          </button>
+
+          <div
+            className="pd-lightbox-img-wrap"
+            onClick={e => e.stopPropagation()}
+          >
+            <Image
+              src={activeImage}
+              alt={product.name}
+              fill
+              sizes="90vw"
+              style={{ objectFit: 'contain' }}
+            />
+          </div>
+
+          {/* Navigate between images in lightbox */}
+          {images.length > 1 && (
+            <div className="pd-lightbox-nav">
+              {images.map((img, idx) => (
+                <button
+                  key={img + idx}
+                  type="button"
+                  className={`pd-lightbox-dot${idx === activeIdx ? ' active' : ''}`}
+                  onClick={e => { e.stopPropagation(); setActiveIdx(idx); }}
+                  aria-label={`Image ${idx + 1}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>,
+        document.body,
+      )}
+
+      {/* ── Mobile sticky bar ── */}
+      {!outOfStock && !comingSoon && (
+        <div className={`pd-sticky-bar${showSticky ? '' : ' hidden'}`} aria-hidden={!showSticky}>
+          <div className="pd-sticky-bar-info">
+            <span className="pd-sticky-bar-name">{product.name}</span>
+            <span className="pd-sticky-bar-price">Rs. {product.price.toLocaleString()}</span>
+          </div>
+          <button
+            type="button"
+            className="pd-sticky-bar-btn"
+            onClick={handleAddToBag}
+          >
+            {added ? '✓ Added' : 'Add to Bag'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

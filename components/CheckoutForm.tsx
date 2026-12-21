@@ -1,154 +1,61 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCart } from './CartProvider';
+import OrderReceipt from './OrderReceipt';
+import { normalizePakistanPhone } from '@/lib/phone';
+import type { Order } from '@/lib/types';
 
-type OrderResult = { orderNumber: string; whatsappUrl: string | null };
-
-export default function CheckoutForm() {
+export default function CheckoutForm({ deliveryCharge }: { deliveryCharge: number | null }) {
   const { items, subtotal, total, appliedCoupon, clearCart } = useCart();
+  const router = useRouter();
+  const locked = useRef(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<OrderResult | null>(null);
-
-  useEffect(() => {
-    if (result?.whatsappUrl) {
-      window.location.href = result.whatsappUrl;
-    }
-  }, [result]);
+  const [error, setError] = useState('');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitting(true);
-    setError(null);
-
+    if (locked.current) return;
     const form = new FormData(event.currentTarget);
-
+    if (!normalizePakistanPhone(String(form.get('phone') || ''))) { setError('Enter a valid Pakistani mobile number, such as 03xx xxxxxxx.'); return; }
+    locked.current = true; setSubmitting(true); setError('');
     try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
-          couponCode: appliedCoupon?.code,
-          customerName: form.get('customerName'),
-          phone: form.get('phone'),
-          address: form.get('address'),
-          city: form.get('city'),
-          notes: form.get('notes'),
-        }),
-      });
+      const payload = { items: items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.variantId ? { variantId: item.variantId } : {}) })), couponCode: appliedCoupon?.code, customerName: form.get('customerName'), phone: form.get('phone'), address: form.get('address'), area: form.get('area'), city: form.get('city'), notes: form.get('notes') };
+      // Retain the same key across reloads/retries, but issue a new one if details change.
+      const serialized = JSON.stringify(payload);
+      let attempt: { payload: string; key: string } | null = null;
+      try { attempt = JSON.parse(sessionStorage.getItem('sc-checkout-attempt') || 'null'); } catch { /* replace corrupt state */ }
+      if (!attempt || attempt.payload !== serialized) attempt = { payload: serialized, key: crypto.randomUUID() };
+      sessionStorage.setItem('sc-checkout-attempt', JSON.stringify(attempt));
+      const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key }, body: serialized });
       const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.message ?? 'Something went wrong placing your order. Please try again.');
-        return;
-      }
-
+      if (!res.ok || !data.successUrl || !/^\/order-success\/SC-[A-Z\d]+$/.test(data.successUrl)) throw new Error(data.message || 'Your order could not be saved. Please try again.');
       clearCart();
-      setResult(data);
-    } catch {
-      setError('Something went wrong placing your order. Please try again.');
-    } finally {
-      setSubmitting(false);
+      sessionStorage.removeItem('sc-checkout-attempt');
+      router.replace(data.successUrl);
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Connection interrupted. Please retry. Your bag has been kept.' : err instanceof Error ? err.message : 'Your order could not be saved. Please try again.');
+      locked.current = false; setSubmitting(false);
     }
   }
 
-  if (result) {
-    return (
-      <div className="checkout-confirmation">
-        <div className="checkout-confirmation-icon">✅</div>
-        <h2>Order placed!</h2>
-        <p>
-          Your order number is <strong>{result.orderNumber}</strong>. Save it to track your order later.
-        </p>
-        {result.whatsappUrl ? (
-          <>
-            <p>Opening WhatsApp so our team can confirm your order…</p>
-            <a href={result.whatsappUrl} className="btn-primary">
-              <i className="fab fa-whatsapp" /> Open WhatsApp
-            </a>
-          </>
-        ) : (
-          <p>Please reach out to us on WhatsApp with your order number to confirm.</p>
-        )}
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="checkout-confirmation">
-        <p>Your bag is empty.</p>
-        <Link href="/shop" className="btn-primary">
-          Shop Now
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="checkout-layout">
-      <form className="checkout-form" onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>Full Name</label>
-          <input type="text" name="customerName" required placeholder="Your name" />
-        </div>
-        <div className="form-group">
-          <label>Phone Number</label>
-          <input type="tel" name="phone" required placeholder="03xx xxxxxxx" />
-        </div>
-        <div className="form-group">
-          <label>Delivery Address</label>
-          <textarea name="address" required rows={3} placeholder="House #, street, area" />
-        </div>
-        <div className="form-group">
-          <label>City</label>
-          <input type="text" name="city" required placeholder="e.g. Lahore" />
-        </div>
-        <div className="form-group">
-          <label>Order Notes (optional)</label>
-          <textarea name="notes" rows={2} placeholder="Anything we should know?" />
-        </div>
-
-        {error ? <p className="checkout-error">{error}</p> : null}
-
-        <button type="submit" className="btn-primary checkout-submit" disabled={submitting}>
-          {submitting ? 'Placing Order…' : (
-            <>
-              <i className="fab fa-whatsapp" /> Confirm & Checkout on WhatsApp
-            </>
-          )}
-        </button>
-        <p className="cart-note">No payment needed now — you&apos;ll confirm your order with us on WhatsApp.</p>
-      </form>
-
-      <div className="checkout-summary">
-        <h3>Order Summary</h3>
-        {items.map((item) => (
-          <div className="checkout-summary-row" key={item.productId}>
-            <span>
-              {item.name} × {item.quantity}
-            </span>
-            <span>Rs. {(item.price * item.quantity).toLocaleString()}</span>
-          </div>
-        ))}
-        <div className="checkout-summary-row">
-          <span>Subtotal</span>
-          <span>Rs. {subtotal.toLocaleString()}</span>
-        </div>
-        {appliedCoupon ? (
-          <div className="checkout-summary-row cart-summary-discount">
-            <span>Discount ({appliedCoupon.code})</span>
-            <span>−Rs. {appliedCoupon.discountAmount.toLocaleString()}</span>
-          </div>
-        ) : null}
-        <div className="checkout-summary-row cart-summary-total">
-          <span>Total</span>
-          <span>Rs. {total.toLocaleString()}</span>
-        </div>
-      </div>
-    </div>
-  );
+  if (!items.length) return <div className="co-empty"><h2>Your bag is empty.</h2><p>Add a little something before checking out.</p><Link className="co-primary" href="/shop">Shop Now ↗</Link></div>;
+  const preview: Order = { orderNumber: '', status: 'pending', customerName: '', phone: '', address: '', city: 'Lahore', items, subtotal, discountAmount: appliedCoupon?.discountAmount || 0, couponCode: appliedCoupon?.code, total: total + (deliveryCharge || 0), deliveryCharge, createdAt: '' };
+  return <div className="co-layout">
+    <form className="co-card co-form" onSubmit={handleSubmit} aria-busy={submitting}>
+      <div className="co-form-heading"><span>01</span><h2>Delivery details</h2></div>
+      <p className="co-note">Currently delivering within Lahore only.</p>
+      <div className="co-field-pair"><label>Full name<input name="customerName" autoComplete="name" required minLength={2} maxLength={100} placeholder="Your full name" /></label><label>Phone number<input name="phone" type="tel" autoComplete="tel" required maxLength={30} placeholder="03xx xxxxxxx" /></label></div>
+      <label>Complete delivery address<textarea name="address" autoComplete="street-address" rows={3} required minLength={10} maxLength={500} placeholder="House / flat number, street and nearby landmark" /></label>
+      <div className="co-field-pair"><label>Area or locality<input name="area" autoComplete="address-level3" required minLength={2} maxLength={120} placeholder="e.g. Johar Town" /></label><label>City<select name="city" autoComplete="address-level2" defaultValue="Lahore" required><option value="Lahore">Lahore</option></select></label></div>
+      <label>Order notes <span className="co-optional">(optional)</span><textarea name="notes" maxLength={1500} rows={2} placeholder="Anything you’d like us to know?" /></label>
+      {error && <p className="co-error" role="alert">{error}</p>}
+      <button className="co-primary" type="submit" disabled={submitting}>{submitting ? 'Saving your order…' : 'Place Order'} <span aria-hidden="true">↗</span></button>
+      <p className="co-note co-center">No online payment required. WhatsApp is optional.</p>
+    </form>
+    <aside className="co-summary"><div className="co-gift"><Image src="/images/cart/gift-box.webp" alt="Sassy Charms jewellery gift box" fill sizes="130px" unoptimized /></div><OrderReceipt order={preview} /><p className="co-note co-center">Prices and availability are checked when you place your order.</p></aside>
+  </div>;
 }

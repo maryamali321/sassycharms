@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId,Filter } from 'mongodb';
 import { getDb, isMongoConfigured } from '@/lib/mongodb';
 import DeleteButton from '@/components/admin/DeleteButton';
 import AdminBadge from '@/components/admin/AdminBadge';
@@ -11,9 +11,16 @@ export const metadata: Metadata = { title: 'Products' };
 
 type ProductDoc = Omit<Product, '_id'> & { _id: ObjectId };
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({searchParams}:{searchParams:Promise<{q?:string;stock?:string}>}) {
+  const params=await searchParams;
+  const query=typeof params.q==='string'?params.q.trim().slice(0,80):'';
+  const stock=typeof params.stock==='string'?params.stock:'';
+  const filter:Filter<ProductDoc>={};
+  if(query)filter.name={$regex:query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};
+  if(stock==='low')filter.stockQuantity={$gte:0,$lte:5};
+  else if(stock==='out')filter.stockQuantity={$lte:0};
   const products = isMongoConfigured
-    ? (await (await getDb()).collection<ProductDoc>('products').find({}).sort({ _id: -1 }).toArray()).map((p) => ({
+    ? (await (await getDb()).collection<ProductDoc>('products').find(filter).sort({ _id: -1 }).limit(100).toArray()).map((p) => ({
         ...p,
         _id: p._id.toString(),
       }))
@@ -29,6 +36,7 @@ export default async function AdminProductsPage() {
       </div>
 
       {!isMongoConfigured ? <p className="admin-warning">MONGODB_URI isn&apos;t set — no products to manage.</p> : null}
+      <form className="admin-toolbar" action="/admin/products" method="get"><label>Search products<input type="search" name="q" defaultValue={query} placeholder="Product name" /></label><label>Inventory<select name="stock" defaultValue={stock}><option value="">All stock</option><option value="low">Low stock (0–5)</option><option value="out">Out of stock</option></select></label><button className="admin-btn-secondary" type="submit">Filter</button>{(query || stock)&&<Link href="/admin/products">Reset</Link>}</form>
 
       <div className="admin-table-wrap">
         <table className="admin-table">
@@ -75,13 +83,14 @@ export default async function AdminProductsPage() {
             {products.length === 0 ? (
               <tr>
                 <td colSpan={7} className="admin-empty">
-                  No products yet.
+                  {query || stock?'No products match these filters.':'No products yet.'}
                 </td>
               </tr>
             ) : null}
           </tbody>
         </table>
       </div>
+      {products.length===100&&<p className="admin-hint">Showing the latest 100 matches. Search to find a specific product.</p>}
     </div>
   );
 }

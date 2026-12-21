@@ -1,133 +1,174 @@
-/* ===== NAVBAR ===== */
+/* ===== NAVBAR — Sassy Charms luxury edition ===== */
 .navbar {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: rgba(255,255,255,0.97);
-  backdrop-filter: blur(10px);
+  background: rgba(238, 228, 218, 0.97);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 6%;
-  border-bottom: 1px solid var(--pink-light);
-  transition: background 0.35s, border-color 0.35s, box-shadow 0.3s, padding 0.3s;
+  padding: 10px 5%;
+  border-bottom: 1px solid var(--sand);
+  transition: background 0.4s var(--ease-out),
+              border-color 0.4s,
+              box-shadow 0.3s,
+              padding 0.3s;
 }
 
 .navbar.scrolled {
-  box-shadow: 0 4px 24px var(--shadow);
-  padding: 8px 6%;
+  box-shadow: var(--shadow-md);
+  padding: 7px 5%;
 }
 
-/* On the homepage, blends into the hero's deep jewel-tone top edge instead
-   of sitting in a plain light bar above it — reads as one continuous
-   surface until the visitor scrolls past the hero. */
+/* On the homepage hero — merges with the burgundy hero background */
 .navbar-floating {
-  background: var(--berry-deep);
+  background: rgba(45, 6, 8, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom-color: transparent;
-  backdrop-filter: none;
 }
 
-.navbar-floating .nav-links a { color: rgba(251,244,236,0.82); }
+.navbar-floating .nav-links a           { color: rgba(238,228,218,0.80); }
 .navbar-floating .nav-links a:hover,
-.navbar-floating .nav-links a.active { color: var(--gold-pale); }
-.navbar-floating .nav-links a::after { background: var(--gold-pale); }
-.navbar-floating .nav-icons { color: var(--white); }
-.navbar-floating .nav-icons a:hover { color: var(--gold-pale); }
-.navbar-floating .hamburger span { background: var(--white); }
+.navbar-floating .nav-links a.active    { color: var(--gold-pale); }
+.navbar-floating .nav-links a::after    { background: var(--gold-pale); }
+.navbar-floating .nav-icons             { color: var(--creme); }
+.navbar-floating .nav-icons a:hover     { color: var(--gold-pale); }
+.navbar-floating .hamburger span        { background: var(--creme); }
+.navbar-floating .cart-count           { background: var(--gold); color: var(--burgundy-deep); }
 
+/* ── Logo ── */
 .nav-logo {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
+/* ── Desktop nav links ── */
 .nav-links {
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   display: none;
   flex-direction: column;
   position: fixed;
   top: 0; right: 0;
-  width: 260px; height: 100vh;
-  background: #fff;
-  padding: 80px 36px;
-  gap: 24px;
-  box-shadow: -8px 0 40px var(--shadow);
+  width: 280px;
+  height: 100dvh;
+  background: var(--creme-light);
+  padding: 100px 40px 40px;
+  gap: 20px;
+  box-shadow: -12px 0 48px rgba(77,14,19,0.18);
   z-index: 999;
+  overflow-y: auto;
 }
 
 .nav-links.open { display: flex; }
 
 .nav-links a {
-  color: var(--text-mid);
+  color: var(--burgundy-soft);
   position: relative;
   padding-bottom: 4px;
-  transition: color 0.3s;
+  transition: color 0.25s;
 }
 
 .nav-links a::after {
   content: '';
   position: absolute;
   bottom: 0; left: 0;
-  width: 0; height: 2px;
-  background: var(--pink-dark);
+  width: 0; height: 1.5px;
+  background: var(--burgundy);
   border-radius: 2px;
-  transition: width 0.3s;
+  transition: width 0.3s var(--ease-out);
 }
 
 .nav-links a:hover,
-.nav-links a.active {
-  color: var(--rose);
+.nav-links a.active                  { color: var(--burgundy); }
+.nav-links a:hover::after,
+.nav-links a.active::after           { width: 100%; }
+
+/* ── Mobile nav category separator ── */
+.nav-links .nav-category-label {
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  color: var(--dusty-pink);
+  text-transform: uppercase;
+  margin-top: 8px;
+  pointer-events: none;
 }
 
-.nav-links a:hover::after,
-.nav-links a.active::after { width: 100%; }
-
+/* ── Icons bar ── */
 .nav-icons {
   display: flex;
   align-items: center;
   gap: 20px;
   font-size: 16px;
-  color: var(--text-mid);
+  color: var(--burgundy-soft);
 }
 
 .nav-icons a {
   position: relative;
-  transition: color 0.3s;
+  transition: color 0.25s;
 }
 
-.nav-icons a:hover { color: var(--rose); }
+.nav-icons a:hover { color: var(--burgundy); }
 
 .cart-count {
   position: absolute;
-  top: -8px; right: -8px;
-  background: var(--rose);
-  color: #fff;
-  font-size: 10px;
-  width: 16px; height: 16px;
+  top: -8px; right: -9px;
+  background: var(--burgundy);
+  color: var(--creme);
+  font-size: 14px;
+  width: 17px; height: 17px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
+/* ── Hamburger ── */
 .hamburger {
   display: flex;
   flex-direction: column;
   gap: 5px;
   cursor: pointer;
+  padding: 4px;
 }
 
 .hamburger span {
   display: block;
-  width: 22px; height: 2px;
-  background: var(--rose);
+  width: 22px; height: 1.5px;
+  background: var(--burgundy);
   border-radius: 2px;
   transition: 0.3s;
 }
 
+/* ── Close button inside mobile menu ── */
+.nav-close {
+  position: absolute;
+  top: 20px; right: 24px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--burgundy);
+  font-size: 22px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+
+.nav-close:hover { background: var(--sand); }
+
+/* ── Desktop layout ── */
 @media (min-width: 768px) {
   .nav-links {
     display: flex;
@@ -136,10 +177,25 @@
     width: auto; height: auto;
     background: none;
     padding: 0;
-    gap: 36px;
+    gap: 32px;
     box-shadow: none;
     z-index: auto;
+    overflow-y: visible;
   }
 
+  .nav-links .nav-category-label { display: none; }
+  .nav-close { display: none; }
   .hamburger { display: none; }
 }
+
+/* ── Overlay behind mobile nav ── */
+.nav-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(45, 6, 8, 0.4);
+  z-index: 998;
+  backdrop-filter: blur(2px);
+}
+
+.nav-overlay.open { display: block; }

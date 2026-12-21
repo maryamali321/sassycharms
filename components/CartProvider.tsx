@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CartItem, Product } from '@/lib/types';
+import { isGiftingLocked } from '@/lib/gifting-config';
 
 const STORAGE_KEY = 'saasycharms-cart';
 
@@ -13,7 +14,7 @@ type CartContextValue = {
   subtotal: number;
   total: number;
   appliedCoupon: AppliedCoupon | null;
-  addItem: (product: Product, quantity?: number) => void;
+  addItem: (product: Product, quantity?: number, variantId?: string) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -36,7 +37,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       // from props/state, so the usual "don't setState in an effect" advice
       // doesn't apply here.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (stored) setItems(JSON.parse(stored));
+      if (stored) {const saved:unknown=JSON.parse(stored);if(Array.isArray(saved))setItems(saved.filter((item):item is CartItem=>Boolean(item && typeof item.productId==='string' && /^[a-f\d]{24}$/i.test(item.productId))));}
     } catch {
       // ignore corrupt/unavailable storage, start with an empty cart
     }
@@ -52,21 +53,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, hydrated]);
 
-  function addItem(product: Product, quantity = 1) {
+  function addItem(product: Product, quantity = 1, variantId?: string) {
+    if(isGiftingLocked(product)|| !/^[a-f\d]{24}$/i.test(product._id) || product.stockQuantity<=0 || !Number.isInteger(quantity) || quantity<1)return;
+    const variant=product.variants?.find(option=>option.id===variantId);
+    if(product.variants?.length && (!variant || variant.stockQuantity<=0)) return;
+    const lineId=variant?`${product._id}:${variant.id}`:product._id;
+    setAppliedCoupon(null);
     setItems((current) => {
-      const existing = current.find((item) => item.productId === product._id);
+      const existing = current.find((item) => (item.lineId || item.productId) === lineId);
       if (existing) {
         return current.map((item) =>
-          item.productId === product._id ? { ...item, quantity: item.quantity + quantity } : item
+          (item.lineId || item.productId) === lineId ? { ...item, quantity: item.quantity + quantity } : item
         );
       }
       return [
         ...current,
         {
           productId: product._id,
+          lineId,
           slug: product.slug,
           name: product.name,
-          price: product.price,
+          price: variant?.price ?? product.price,
+          ...(variant ? {variantId:variant.id,variantLabel:variant.label,size:variant.size}:{}),
           imageUrl: product.imageUrl,
           quantity,
         },
@@ -75,7 +83,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   function removeItem(productId: string) {
-    setItems((current) => current.filter((item) => item.productId !== productId));
+    setAppliedCoupon(null);
+    setItems((current) => current.filter((item) => (item.lineId || item.productId) !== productId));
   }
 
   function updateQuantity(productId: string, quantity: number) {
@@ -83,8 +92,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem(productId);
       return;
     }
+    setAppliedCoupon(null);
     setItems((current) =>
-      current.map((item) => (item.productId === productId ? { ...item, quantity } : item))
+      current.map((item) => ((item.lineId || item.productId) === productId ? { ...item, quantity } : item))
     );
   }
 

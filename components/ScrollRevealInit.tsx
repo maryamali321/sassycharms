@@ -16,20 +16,25 @@ export default function ScrollRevealInit() {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) entry.target.classList.add('visible');
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            entry.target.classList.remove('reveal-hidden');
+            observer.unobserve(entry.target);
+          }
         });
       },
       { threshold: 0.1 }
     );
 
     targets.forEach((el) => {
-      el.style.opacity = '0';
-      el.style.transform = 'translateY(30px)';
-      el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+      el.classList.add('reveal-hidden');
       observer.observe(el);
     });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      targets.forEach((el) => el.classList.remove('reveal-hidden', 'visible'));
+    };
   }, []);
 
   return null;

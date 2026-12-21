@@ -1,94 +1,214 @@
-/* ===== FOOTER ===== */
-.footer { background: var(--text-dark); color: rgba(255,255,255,0.8); }
+/* ===== FOOTER — Sassy Charms inset editorial edition ===== */
 
-.footer-top {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 40px;
-  padding: 70px 6% 50px;
+/* Outer: transparent wrapper — page background shows as border */
+.footer {
+  padding: 0 clamp(16px, 3vw, 44px) clamp(12px, 2vw, 24px);
 }
 
-.footer-logo {
+/* Inset rounded dark container */
+.footer-inner {
+  background: linear-gradient(170deg, #4D0E13 0%, #380A0E 100%);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Ambient rose-gold glow at top-centre */
+.footer-glow {
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 70%; height: 55%;
+  background: radial-gradient(ellipse at top, rgba(222,154,180,0.14) 0%, transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Stage: logo + headline + tagline + socials ── */
+.footer-stage {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid rgba(238,228,218,0.07);
+}
+
+/* Logo with matching homepage glow */
+.footer-logo-mark {
   display: flex;
-  align-items: flex-start;
-  margin-bottom: 18px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.footer-logo-mark .brand-logo-img {
+  width: 44px !important;
+  height: 44px !important;
+  box-shadow:
+    0 0 0 3px rgba(222,154,180,0.65),
+    0 0 18px 6px rgba(222,130,170,0.4),
+    0 0 36px 10px rgba(240,180,210,0.2),
+    0 4px 16px rgba(77,14,19,0.16) !important;
+  animation: shopLogoPulse 3s ease-in-out infinite !important;
+}
+.footer-logo-mark .brand-logo,
+.footer-logo-mark .brand-logo-link { display: flex; align-items: center; }
+
+/* Headline */
+.footer-headline {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 8px;
+  font-style: normal;
+  line-height: 1.0;
+}
+.footer-headline-bold {
+  font-family: var(--font-sans);
+  font-size: clamp(1.4rem, 3.2vw, 2.4rem);
+  font-weight: 900;
+  color: #EEE4DA;
+  letter-spacing: -0.03em;
+  display: block;
+}
+.footer-headline-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.65rem, 3.8vw, 2.8rem);
+  font-weight: 500;
+  color: rgba(219,196,172,0.8);
+  letter-spacing: -0.01em;
+  display: block;
 }
 
-.footer-brand p {
+/* Tagline */
+.footer-tagline {
+  font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.8;
-  max-width: 260px;
-  margin-bottom: 24px;
-  color: rgba(255,255,255,0.6);
+  letter-spacing: 0.16em;
+  color: rgba(219,196,172,0.65);
+  text-transform: uppercase;
+  font-weight: 500;
+  margin: 0 0 12px;
 }
 
-.social-links {
+/* Social icons */
+.footer-socials {
   display: flex;
-  gap: 14px;
+  justify-content: center;
+  gap: 10px;
 }
-
-.social-links a {
+.footer-socials a {
   width: 38px; height: 38px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(203,164,159,0.22);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
-  color: rgba(255,255,255,0.8);
-  transition: background 0.3s, color 0.3s;
+  font-size: 16px;
+  color: rgba(219,196,172,0.55);
+  text-decoration: none;
+  transition: background 0.22s, color 0.22s, border-color 0.22s, transform 0.2s;
+}
+.footer-socials a:hover {
+  background: rgba(203,164,159,0.14);
+  color: #EEE4DA;
+  border-color: rgba(203,164,159,0.5);
+  transform: translateY(-2px);
 }
 
-.social-links a:hover {
-  background: var(--pink-dark);
-  color: #fff;
+/* ── 3-column nav ── */
+.footer-cols {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  padding: 12px clamp(24px, 8%, 80px) 10px;
 }
 
-.footer-links h5 {
-  font-size: 13px;
-  letter-spacing: 2px;
+.footer-col h5 {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--pink);
-  margin-bottom: 20px;
-  font-weight: 500;
+  color: #EEE4DA;
+  font-weight: 600;
+  margin: 0 0 8px;
 }
 
-.footer-links ul {
+.footer-col ul {
+  list-style: none;
+  margin: 0; padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 5px;
 }
 
-.footer-links li {
+.footer-col li {
+  font-family: var(--font-sans);
   font-size: 14px;
-  color: rgba(255,255,255,0.6);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: color 0.3s;
+  color: rgba(219,196,172,0.75);
 }
 
-.footer-links li i { font-size: 13px; color: var(--pink); }
-
-.footer-links li a {
-  color: rgba(255,255,255,0.6);
-  transition: color 0.3s;
+.footer-col p {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: rgba(219,196,172,0.75);
+  margin: 0 0 4px;
 }
 
-.footer-links li a:hover { color: var(--pink); }
+.footer-col a {
+  color: rgba(219,196,172,0.75);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-col a:hover { color: #EEE4DA; }
 
+/* ── Copyright ── */
 .footer-bottom {
-  border-top: 1px solid rgba(255,255,255,0.08);
+  position: relative;
+  z-index: 1;
   text-align: center;
-  padding: 24px 6%;
-  font-size: 13px;
-  color: rgba(255,255,255,0.4);
+  padding: 8px 6% 12px;
+  border-top: 1px solid rgba(238,228,218,0.07);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: rgba(203,164,159,0.35);
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+.footer-bottom p { margin: 0; }
+.footer-bottom strong {
+  color: rgba(203,164,159,0.5);
+  font-weight: 600;
 }
 
-@media (min-width: 768px) {
-  .footer-top { grid-template-columns: 1fr 1fr; }
+/* ── Simple footer (non-shop pages) ── */
+.footer--simple {
+  padding: 0;
+  background: #4D0E13;
+}
+.footer-simple-copy {
+  text-align: center;
+  padding: 16px 6%;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: rgba(203,164,159,0.35);
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+.footer-simple-copy strong { color: rgba(203,164,159,0.5); font-weight: 600; }
+
+/* ── Responsive ── */
+@media (min-width: 1200px) {
+  .footer { padding: 0 60px 24px; }
 }
 
-@media (min-width: 1024px) {
-  .footer-top { grid-template-columns: 2fr 1fr 1fr 1fr; }
+@media (max-width: 640px) {
+  .footer-stage { padding: 16px 16px 12px; }
+  .footer-inner { border-radius: 16px; }
+  .footer-cols {
+    grid-template-columns: 1fr 1fr;
+    padding: 10px 16px 10px;
+    gap: 14px;
+  }
+  .footer-col:last-child { grid-column: 1 / -1; }
 }

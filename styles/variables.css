@@ -1,35 +1,76 @@
 /* =========================================
-   Design Tokens – colors, fonts, shadows
+   Sassy Charms – Design Tokens
+   Official brand palette + semantic aliases
    ========================================= */
 
 :root {
-  --pink:        #e3a0ae;
-  --pink-dark:   #b8496b;
-  --pink-light:  #f3d9de;
-  --pink-pale:   #f8e9ea;
-  --rose:        #c13160;
-  --white:       #fefbf7;
-  --off-white:   #fbf4ec;
-  --text-dark:   #2a1420;
-  --text-mid:    #7a5c66;
-  --text-light:  #9c7b85;
-  --gold:        #c9a45c;
-  --shadow:      rgba(193, 49, 96, 0.16);
+  /* ── Official Brand Palette ── */
+  --creme:        #EEE4DA;
+  --sand:         #DBC4AC;
+  --dusty-pink:   #CBA49F;
+  --burgundy:     #4D0E13;
 
-  /* Deep jewel-tone accents — the "dark, classy" register used for the
-     hero, footer, and other high-drama bands (never a plain black/brown). */
-  --berry:       #7a1b3b;
-  --berry-soft:  #9c2a4d;
-  --berry-deep:  #3e0e1f;
-  --gold-pale:   #ebd9a8;
-  --gold-foil:   linear-gradient(115deg, #8c6a2e 0%, #e8d19b 28%, #f6ecc8 45%, #c9a45c 62%, #8c6a2e 100%);
+  /* ── Extended palette (derived from brand) ── */
+  --burgundy-soft:  #6B1A20;
+  --burgundy-deep:  #2D0608;
+  --burgundy-pale:  #7A2028;
+  --creme-dark:     #DDD0C4;
+  --creme-light:    #F7F1EA;
+  --sand-light:     #ECD8C0;
+  --dusty-pink-light: #DDBCB7;
+  --rose-gold:      #C9896B;
+  --gold:           #C9A45C;
+  --gold-pale:      #E8D4A8;
+  --gold-foil:      linear-gradient(115deg, #8c6a2e 0%, #e8d19b 28%, #f6ecc8 45%, #c9a45c 62%, #8c6a2e 100%);
 
-  --font-serif:  var(--font-serif-google), 'Cormorant Garamond', serif;
-  --font-sans:   var(--font-sans-google), 'Jost', sans-serif;
+  /* ── Near-white page backgrounds ── */
+  --page-bg:            #FFFCFA;
+  --page-blush:         #F8EFF1;
 
-  /* Fluid spacing — scales continuously between mobile and desktop
-     instead of jumping at a single breakpoint. */
-  --font-size-base:  clamp(15px, 0.6vw + 13.5px, 16px);
-  --space-section-y: clamp(48px, 4vw + 32px, 90px);
+  /* ── Semantic tokens ── */
+  --color-background:   var(--creme);
+  --color-surface:      var(--sand);
+  --color-accent:       var(--dusty-pink);
+  --color-primary:      var(--burgundy);
+  --color-primary-soft: var(--burgundy-soft);
+  --color-on-primary:   var(--creme);
+  --color-text:         var(--burgundy);
+  --color-text-mid:     var(--burgundy-soft);
+  --color-text-light:   #8A5560;
+  --color-border:       var(--sand);
+
+  /* ── Typography ── */
+  --font-serif:  var(--font-serif-google), 'Cormorant Garamond', Georgia, serif;
+  --font-sans:   var(--font-sans-google), 'Jost', system-ui, sans-serif;
+
+  /* ── Fluid spacing ── */
+  --font-size-base:  clamp(17px, 0.6vw + 15px, 18px);
+  --space-section-y: clamp(56px, 5vw + 32px, 100px);
   --space-header-y:  clamp(48px, 6vw + 24px, 80px);
+
+  /* ── Shadows ── */
+  --shadow-sm:   0 2px 12px rgba(77,14,19,0.08);
+  --shadow-md:   0 8px 32px rgba(77,14,19,0.12);
+  --shadow-lg:   0 20px 60px rgba(77,14,19,0.18);
+  --shadow-gold: 0 8px 32px rgba(201,164,92,0.25);
+
+  /* ── Transitions ── */
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+
+  /* ── Legacy aliases so old CSS continues to compile ── */
+  --pink:        var(--dusty-pink);
+  --pink-dark:   var(--burgundy-soft);
+  --pink-light:  var(--sand-light);
+  --pink-pale:   var(--creme);
+  --rose:        var(--burgundy);
+  --white:       var(--creme-light);
+  --off-white:   var(--creme);
+  --text-dark:   var(--burgundy);
+  --text-mid:    var(--burgundy-soft);
+  --text-light:  #8A5560;
+  --berry:       var(--burgundy);
+  --berry-soft:  var(--burgundy-soft);
+  --berry-deep:  var(--burgundy-deep);
+  --shadow:      rgba(77,14,19,0.12);
 }

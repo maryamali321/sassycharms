@@ -1,9 +1,13 @@
 import '@/styles/pages/product-detail.css';
+import '@/styles/pages/shop.css';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProductBySlug, getProducts } from '@/lib/products';
+import { CATEGORIES } from '@/lib/categories';
 import ProductDetail from '@/components/ProductDetail';
 import ProductCard from '@/components/ProductCard';
+import ProductPageHeader from '@/components/ProductPageHeader';
 import Footer from '@/components/Footer';
 
 type Params = Promise<{ slug: string }>;
@@ -13,7 +17,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const product = await getProductBySlug(slug);
   if (!product) return { title: 'Product Not Found' };
 
-  const description = product.description ?? `${product.name} — handcrafted jewellery from SaasyCharms.`;
+  const description = product.description ?? `${product.name} — premium jewellery from Sassy Charms.`;
 
   return {
     title: product.name,
@@ -37,10 +41,12 @@ export default async function ProductPage({ params }: { params: Params }) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const allProducts = await getProducts();
-  const relatedProducts = allProducts
-    .filter((p) => p.category === product.category && p._id !== product._id)
-    .slice(0, 4);
+  const allProducts  = await getProducts();
+  const sameCategory = allProducts.filter(p => p.category === product.category && p._id !== product._id);
+  const otherProducts = allProducts.filter(p => p.category !== product.category && p.featured);
+  const relatedProducts = [...sameCategory, ...otherProducts].slice(0, 4);
+
+  const categoryLabel = CATEGORIES.find(c => c.value === product.category)?.label ?? product.category;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -59,30 +65,66 @@ export default async function ProductPage({ params }: { params: Params }) {
   };
 
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+    <div className="pd-page">
+      {/* Ambient blobs */}
+      <div className="pd-blobs" aria-hidden="true">
+        <div className="pd-blob pd-blob--1" />
+        <div className="pd-blob pd-blob--2" />
+      </div>
 
-      <section className="section product-detail-page">
-        <ProductDetail product={product} />
-      </section>
+      <div className="pd-content">
+        {/* JSON-LD structured data */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          suppressHydrationWarning
+        />
 
-      {relatedProducts.length > 0 ? (
-        <section className="section related-products">
-          <div className="section-header">
-            <p className="section-tag">
-              <span className="tag-icon">✦</span> You May Also Like
-            </p>
-            <h2>Related Pieces</h2>
-          </div>
-          <div className="products-grid">
-            {relatedProducts.map((related) => (
-              <ProductCard key={related._id} product={related} />
-            ))}
-          </div>
-        </section>
-      ) : null}
+        {/* Shared shop header */}
+        <ProductPageHeader />
 
-      <Footer />
-    </>
+        {/* Back to collection link */}
+        <Link
+          href={`/shop?category=${product.category}`}
+          className="pd-back"
+          aria-label={`Back to ${categoryLabel}`}
+        >
+          <span className="pd-back-arrow" aria-hidden="true">←</span>
+          Back to {categoryLabel}
+        </Link>
+
+        {/* Main product section */}
+        <main className="pd-main">
+          <ProductDetail product={product} />
+        </main>
+
+        {/* Related products */}
+        {relatedProducts.length > 0 ? (
+          <section className="pd-related" aria-label="Complete your story">
+            <div className="pd-related-heading">
+              <p className="pd-related-eyebrow">
+                <span className="pd-related-dot" aria-hidden="true" />
+                The Sassy Edit
+              </p>
+              <h2 className="pd-related-title">
+                Complete your <em>story.</em>
+              </h2>
+            </div>
+
+            <div className={`pd-related-grid${
+              relatedProducts.length === 1 ? ' single'
+              : relatedProducts.length === 2 ? ' two'
+              : ''
+            }`}>
+              {relatedProducts.map(related => (
+                <ProductCard key={related._id} product={related} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <Footer />
+      </div>
+    </div>
   );
 }

@@ -1,9 +1,5 @@
+/* Announcement bar hidden site-wide; discount code SAASY10 and free-shipping
+   threshold remain active server-side in checkout calculations. */
 export default function AnnouncementBar() {
-  return (
-    <div className="announcement-bar">
-      <p>
-        ✨ Free shipping on orders above Rs. 2000 &nbsp;|&nbsp; Use code <strong>SAASY10</strong> for 10% off ✨
-      </p>
-    </div>
-  );
+  return null;
 }

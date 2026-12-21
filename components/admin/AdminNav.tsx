@@ -1,52 +1,64 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { IconBox, IconDashboard, IconLogout, IconMenu, IconReceipt, IconTag, IconX } from './icons';
+import { BUSINESS } from '@/lib/business';
 
 const LINKS = [
   { href: '/admin', label: 'Dashboard', icon: IconDashboard },
   { href: '/admin/products', label: 'Products', icon: IconBox },
+  { href:'/admin/gifting',label:'Gifting Studio',icon:IconBox },
   { href: '/admin/coupons', label: 'Coupons', icon: IconTag },
   { href: '/admin/orders', label: 'Orders', icon: IconReceipt },
+  { href: '/admin/connections', label: 'Connections', icon: IconDashboard },
 ];
 
 export default function AdminNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutError,setLogoutError]=useState('');
+  const toggle=useRef<HTMLButtonElement>(null);
+  function closeMenu(){setMobileOpen(false);toggle.current?.focus();}
+  useEffect(()=>{if(!mobileOpen)return;const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')closeMenu();};document.addEventListener('keydown',onKey);return()=>document.removeEventListener('keydown',onKey);},[mobileOpen]);
 
   async function handleLogout() {
-    await fetch('/api/admin/logout', { method: 'POST' });
-    router.push('/admin/login');
-    router.refresh();
+    setLogoutError('');
+    try {const response=await fetch('/api/admin/logout', { method: 'POST' });if(!response.ok)throw new Error();router.push('/admin/login');router.refresh();}
+    catch {setLogoutError('Could not log out. Please retry.');}
   }
 
   return (
     <>
       <div className="admin-mobile-topbar">
         <div className="admin-nav-brand">
-          <span className="admin-nav-brand-mark">S</span>
-          SaasyCharms
+          <Image className="admin-brand-image" src="/logo-sassy.jpg" alt="" width={42} height={42} />
+          <span>{BUSINESS.name}<small>STORE STUDIO</small></span>
         </div>
         <button
           type="button"
           className="admin-mobile-toggle"
           onClick={() => setMobileOpen((open) => !open)}
           aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
+          aria-controls="admin-navigation"
+          ref={toggle}
         >
           {mobileOpen ? <IconX /> : <IconMenu />}
         </button>
       </div>
 
-      <aside className={`admin-sidebar${mobileOpen ? ' open' : ''}`}>
+      <aside id="admin-navigation" className={`admin-sidebar${mobileOpen ? ' open' : ''}`}>
         <div className="admin-nav-brand admin-sidebar-brand">
-          <span className="admin-nav-brand-mark">S</span>
-          SaasyCharms
+          <Image className="admin-brand-image" src="/logo-sassy.jpg" alt="" width={42} height={42} />
+          <span>{BUSINESS.name}<small>STORE STUDIO</small></span>
         </div>
+        <button type="button" className="admin-sidebar-close admin-mobile-toggle" aria-label="Close navigation" onClick={closeMenu}><IconX /></button>
 
-        <nav className="admin-nav-links">
+        <nav className="admin-nav-links" aria-label="Admin navigation">
           {LINKS.map((link) => {
             const Icon = link.icon;
             const active =
@@ -56,6 +68,7 @@ export default function AdminNav() {
                 key={link.href}
                 href={link.href}
                 className={active ? 'active' : ''}
+                aria-current={active?'page':undefined}
                 onClick={() => setMobileOpen(false)}
               >
                 <Icon />
@@ -64,15 +77,17 @@ export default function AdminNav() {
             );
           })}
         </nav>
+        <Link href="/" target="_blank" rel="noopener noreferrer" className="admin-store-link">View storefront <span aria-hidden="true">↗</span></Link>
 
         <button type="button" className="admin-nav-logout" onClick={handleLogout}>
           <IconLogout size={16} />
           Logout
         </button>
+        {logoutError&&<p className="admin-error" role="alert">{logoutError}</p>}
       </aside>
 
       {mobileOpen ? (
-        <div className="admin-sidebar-backdrop" onClick={() => setMobileOpen(false)} />
+        <button type="button" className="admin-sidebar-backdrop" aria-label="Close navigation backdrop" onClick={closeMenu} />
       ) : null}
     </>
   );

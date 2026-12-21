@@ -1,7 +1,8 @@
 import type { ObjectId } from 'mongodb';
+import { connection } from 'next/server';
 import { getDb, isMongoConfigured } from './mongodb';
-import { fallbackProducts } from './fallback-products';
 import type { Product } from './types';
+import { getGiftingStudio } from './gifting';
 
 const COLLECTION = 'products';
 
@@ -13,24 +14,27 @@ function toProduct(doc: ProductDoc): Product {
 }
 
 /**
- * Fetches products from MongoDB when configured, otherwise returns the
- * bundled sample catalogue so the storefront always has content to show.
+ * The MongoDB catalogue is the only source of purchasable products.
+ * Empty or unavailable storage must never invent products or photography.
  */
 export async function getProducts(): Promise<Product[]> {
-  if (!isMongoConfigured) return fallbackProducts;
+  if (!isMongoConfigured) return [];
+  // Inventory changes in admin must be visible after deployment without a rebuild.
+  await connection();
 
   try {
     const db = await getDb();
     const docs = await db
       .collection<ProductDoc>(COLLECTION)
-      .find({ stockQuantity: { $gt: 0 } })
+      .find({})
       .sort({ _id: -1 })
       .toArray();
-    if (docs.length === 0) return fallbackProducts;
-    return docs.map(toProduct);
+    const products=docs.map(toProduct);
+    if(products.some(product=>product.category==='gifting-studio')){const {settings}=await getGiftingStudio();return products.map(product=>product.category==='gifting-studio'?{...product,availableForPurchase:settings.availability==='available'}:product);}
+    return products;
   } catch (error) {
-    console.error('[SaasyCharms] Failed to fetch products from MongoDB, showing sample data instead:', error);
-    return fallbackProducts;
+    console.error('[catalogue] Database unavailable:', error instanceof Error ? error.name : 'unknown');
+    return [];
   }
 }
 
@@ -42,17 +46,20 @@ export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   if (!isMongoConfigured) {
-    return fallbackProducts.find((p) => p.slug === slug) ?? null;
+    return null;
   }
+  await connection();
 
   try {
     const db = await getDb();
     const doc = await db.collection<ProductDoc>(COLLECTION).findOne({ slug });
-    if (!doc) return fallbackProducts.find((p) => p.slug === slug) ?? null;
-    return toProduct(doc);
+    if (!doc) return null;
+    const product=toProduct(doc);
+    if(product.category==='gifting-studio'){const {settings}=await getGiftingStudio();return {...product,availableForPurchase:settings.availability==='available'};}
+    return product;
   } catch (error) {
-    console.error('[SaasyCharms] Failed to fetch product from MongoDB, checking sample data instead:', error);
-    return fallbackProducts.find((p) => p.slug === slug) ?? null;
+    console.error('[catalogue] Product lookup unavailable:', error instanceof Error ? error.name : 'unknown');
+    return null;
   }
 }
 

@@ -3,57 +3,61 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import type { Product } from '@/lib/types';
 import { useCart } from './CartProvider';
+import { isGiftingLocked } from '@/lib/gifting-config';
 
 export default function ProductCard({ product }: { product: Product }) {
+  const router=useRouter();
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
 
-  function handleAddToBag() {
+  function handleAddToBag(e: React.MouseEvent) {
+    e.preventDefault();
+    if(isGiftingLocked(product)||product.stockQuantity<=0)return;
+    if(product.variants?.length){router.push(`/shop/${product.slug}`);return;}
     addItem(product);
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   }
 
   return (
-    <div className="product-card" data-category={product.category}>
-      <Link href={`/shop/${product.slug}`} className="product-img">
+    <article className="sc-card" data-category={product.category} suppressHydrationWarning>
+      <Link href={`/shop/${product.slug}`} className="sc-card-media">
         <Image
           src={product.imageUrl}
           alt={product.name}
           fill
-          sizes="(max-width: 768px) 100vw, 25vw"
+          sizes="(max-width: 768px) 50vw, 25vw"
           style={{ objectFit: 'cover' }}
         />
-        <div className="product-overlay">
-          <button
-            className="btn-add-cart"
-            onClick={(event) => {
-              event.preventDefault();
-              handleAddToBag();
-            }}
-            style={added ? { background: '#c9a86c' } : undefined}
-          >
-            {added ? '✓ Added!' : 'Add to Bag'}
-          </button>
+        <div className="sc-card-overlay">
+          <span className="sc-card-view-hint">View Details →</span>
         </div>
         {product.badge ? (
-          <span className={`badge-${product.badge.toLowerCase()}`}>{product.badge}</span>
+          <span className={`sc-card-badge sc-card-badge--${product.badge.toLowerCase()}`}>
+            {product.badge}
+          </span>
         ) : null}
       </Link>
-      <div className="product-info">
-        <p className="product-category">{product.category}</p>
-        <h4>
-          <Link href={`/shop/${product.slug}`}>{product.name}</Link>
-        </h4>
-        <p className="price">
+      <div className="sc-card-info">
+        <p className="sc-card-name">{product.name}</p>
+        <p className="sc-card-price">
           Rs. {product.price.toLocaleString()}
           {product.oldPrice ? (
-            <span className="price-old">Rs. {product.oldPrice.toLocaleString()}</span>
+            <span className="sc-card-old">Rs. {product.oldPrice.toLocaleString()}</span>
           ) : null}
         </p>
+        <button
+          className={`sc-card-add-btn${added ? ' sc-card-add-btn--done' : ''}`}
+          onClick={handleAddToBag}
+          disabled={isGiftingLocked(product)||product.stockQuantity<=0}
+          aria-label={isGiftingLocked(product)?'Gifting Studio coming soon':product.stockQuantity<=0?'Sold out':product.variants?.length?'Choose options':added ? 'Added to bag' : 'Add to bag'}
+        >
+          <span className="sc-card-add-arrow">{isGiftingLocked(product)?'Coming Soon':product.stockQuantity<=0?'Sold out':added ? '✓' : '↗'}</span>
+        </button>
       </div>
-    </div>
+    </article>
   );
 }

@@ -6,6 +6,7 @@
 
 @import url('./variables.css');
 @import url('./base.css');
+@import url('./components/hanging-tagline.css');
 @import url('./components/announcement-bar.css');
 @import url('./components/brand-logo.css');
 @import url('./components/navbar.css');
@@ -16,3 +17,4 @@
 @import url('./components/forms.css');
 @import url('./components/newsletter.css');
 @import url('./components/footer.css');
+@import url('./components/site-chrome.css');

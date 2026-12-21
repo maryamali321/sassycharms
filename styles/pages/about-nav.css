@@ -1,0 +1,89 @@
+.ip-nav {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 40px;
+  background: rgba(253,248,244,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(77,14,19,0.08);
+}
+.ip-nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.ip-nav-logo-mark .brand-logo-img {
+  width: 44px !important;
+  height: 44px !important;
+  box-shadow:
+    0 0 0 3px rgba(222,154,180,0.65),
+    0 0 18px 6px rgba(222,130,170,0.4),
+    0 0 36px 10px rgba(240,180,210,0.2),
+    0 4px 16px rgba(77,14,19,0.16) !important;
+  animation: ipLogoPulse 3s ease-in-out infinite !important;
+}
+@keyframes ipLogoPulse {
+  0%,100% {
+    box-shadow: 0 0 0 3px rgba(222,154,180,0.65), 0 0 18px 6px rgba(222,130,170,0.4), 0 0 36px 10px rgba(240,180,210,0.2), 0 4px 16px rgba(77,14,19,0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(222,154,180,0.9), 0 0 24px 10px rgba(222,130,170,0.6), 0 0 48px 16px rgba(240,180,210,0.3), 0 4px 16px rgba(77,14,19,0.16);
+  }
+}
+.ip-nav-logo-mark .brand-logo,
+.ip-nav-logo-mark .brand-logo-link { display: flex; align-items: center; }
+.ip-nav-logo-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--burgundy);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.ip-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-shrink: 0;
+}
+.ip-nav-link {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--burgundy);
+  text-decoration: none;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.ip-nav-link:hover, .ip-nav-link.active { opacity: 1; }
+.ip-nav-cart {
+  position: relative;
+  color: var(--burgundy);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  transition: transform 0.2s;
+}
+.ip-nav-cart:hover { transform: scale(1.1); }
+.ip-nav-count {
+  position: absolute;
+  top: -6px; right: -8px;
+  background: var(--gold);
+  color: var(--burgundy);
+  font-size: 14px; font-weight: 700;
+  min-width: 16px; height: 16px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-sans);
+}
+
+
+@media (max-width: 767px) { .ip-nav { padding: 10px 16px; } .ip-nav-logo-name { display: none; } .ip-nav-links { gap: 16px; } }

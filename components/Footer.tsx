@@ -1,77 +1,79 @@
 import Link from 'next/link';
 import BrandLogo from './BrandLogo';
+import { BUSINESS } from '@/lib/business';
 
-const COPYRIGHT = (
-  <div className="footer-bottom">
-    <p>
-      Copyright © 2026 – All rights reserved by <strong>SaasyCharms</strong> 💖
-    </p>
-  </div>
-);
-
-const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
-const whatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}` : '#';
+const whatsappUrl = BUSINESS.whatsappUrl;
 
 export default function Footer({ simple = false }: { simple?: boolean }) {
   if (simple) {
-    return <footer className="footer">{COPYRIGHT}</footer>;
+    return (
+      <footer className="footer footer--simple">
+        <p className="footer-simple-copy">© 2026 · <strong>Sassy Charms</strong></p>
+      </footer>
+    );
   }
 
   return (
     <footer className="footer">
-      <div className="footer-top">
-        <div className="footer-brand">
-          <div className="footer-logo">
+      <div className="footer-inner">
+        {/* Ambient rose-gold glow */}
+        <div className="footer-glow" aria-hidden="true" />
+
+        {/* Logo + headline + tagline + socials */}
+        <div className="footer-stage">
+          <div className="footer-logo-mark">
             <BrandLogo href="/" compact />
           </div>
-          <p>Delicate jewellery for the girl who loves all things pink, pretty & charming.</p>
-          <div className="social-links">
-            <a href="#" aria-label="Instagram"><i className="fab fa-instagram" /></a>
-            <a href="#" aria-label="Facebook"><i className="fab fa-facebook-f" /></a>
-            <a href="#" aria-label="TikTok"><i className="fab fa-tiktok" /></a>
+
+          <h2 className="footer-headline">
+            <span className="footer-headline-bold">Stay sassy.</span>
+            <em className="footer-headline-italic">Keep sparkling.</em>
+          </h2>
+
+          <p className="footer-tagline">Your jewellery. Your mood. Your rules.</p>
+
+          <div className="footer-socials">
+            <a href={BUSINESS.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i className="fab fa-instagram" /></a>
+            <a href={BUSINESS.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i className="fab fa-facebook-f" /></a>
+            <a href={BUSINESS.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i className="fab fa-tiktok" /></a>
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
               <i className="fab fa-whatsapp" />
             </a>
           </div>
         </div>
 
-        <div className="footer-links">
-          <h5>Quick Links</h5>
-          <ul>
-            <li><Link href="/">Home</Link></li>
-            <li><Link href="/shop">Shop</Link></li>
-            <li><Link href="/about">About Us</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
-            <li><Link href="/track">Track Order</Link></li>
-          </ul>
+        {/* 3-column nav */}
+        <div className="footer-cols">
+          <div className="footer-col">
+            <h5>Explore</h5>
+            <ul>
+              <li><Link href="/shop">All collections</Link></li>
+              <li><Link href="/shop">Shop all</Link></li>
+              <li><Link href="/about">About us</Link></li>
+            </ul>
+          </div>
+          <div className="footer-col">
+            <h5>Here to help</h5>
+            <ul>
+              <li><Link href="/track">Track order</Link></li>
+              <li><Link href="/contact">Contact us</Link></li>
+              <li>
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </li>
+            </ul>
+          </div>
+          <div className="footer-col">
+            <h5>Say hello</h5>
+            <p><a href={BUSINESS.emailUrl}>{BUSINESS.email}</a></p>
+            <p>{BUSINESS.location}</p>
+          </div>
         </div>
 
-        <div className="footer-links">
-          <h5>Collections</h5>
-          <ul>
-            <li><Link href="/shop">Rings</Link></li>
-            <li><Link href="/shop">Necklaces</Link></li>
-            <li><Link href="/shop">Earrings</Link></li>
-            <li><Link href="/shop">Bracelets</Link></li>
-            <li><Link href="/shop">Anklets</Link></li>
-          </ul>
-        </div>
-
-        <div className="footer-links">
-          <h5>Contact Us</h5>
-          <ul>
-            <li><i className="fas fa-envelope" /> hello@saasycharms.pk</li>
-            <li>
-              <i className="fab fa-whatsapp" />{' '}
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                +92 300 0000000
-              </a>
-            </li>
-            <li><i className="fas fa-map-marker-alt" /> Pakistan</li>
-          </ul>
+        {/* Copyright */}
+        <div className="footer-bottom">
+          <p>© 2026 · <strong>Sassy Charms</strong></p>
         </div>
       </div>
-      {COPYRIGHT}
     </footer>
   );
 }

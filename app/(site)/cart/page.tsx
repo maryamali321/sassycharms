@@ -1,5 +1,7 @@
 import '@/styles/pages/cart.css';
+import '@/styles/pages/cart-content.css';
 import type { Metadata } from 'next';
+import InnerPageNav from '@/components/InnerPageNav';
 import CartView from '@/components/CartView';
 import Footer from '@/components/Footer';
 
@@ -7,17 +9,12 @@ export const metadata: Metadata = { title: 'Your Bag', robots: { index: false } 
 
 export default function CartPage() {
   return (
-    <>
-      <div className="page-header">
-        <h1>Your Bag</h1>
-        <p>Review your items before checking out 🛍️</p>
-      </div>
-
-      <section className="section cart-page">
+    <div className="cv-page">
+      <InnerPageNav />
+      <section className="cv-section">
         <CartView />
       </section>
-
-      <Footer simple />
-    </>
+      <Footer />
+    </div>
   );
 }

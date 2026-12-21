@@ -1,13 +1,14 @@
 import type { MetadataRoute } from 'next';
+import { getSiteUrl } from '@/lib/site-url';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const SITE_URL = getSiteUrl();
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/studio', '/api', '/cart', '/checkout'],
+      disallow: ['/admin', '/api', '/cart', '/checkout', '/order-success'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

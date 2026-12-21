@@ -1,0 +1,66 @@
+/* Shared chrome: one visual system across all storefront routes. Repeated
+   classes deliberately outrank the older page-specific header declarations. */
+:root .ip-nav.ip-nav.ip-nav, .sc-nav.sc-nav.sc-nav, .sr-nav.sr-nav.sr-nav {
+  display: flex; align-items: center; justify-content: space-between; min-height: 81px;
+  padding: 16px 40px; background: color-mix(in srgb, var(--page-blush) 88%, transparent);
+  border-bottom: 1px solid #cba49f24; backdrop-filter: blur(16px); gap: 20px;
+}
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-logo, .sc-nav-logo, .sr-logo-wrap) { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.brand-logo-img.brand-logo-img, .sr-logo-img.sr-logo-img) { width: 48px !important; height: 48px !important; border-radius: 50%; object-fit: cover; border: 0; box-shadow: 0 0 0 3px #de9ab4a6, 0 0 18px 6px #de82aa66, 0 4px 16px #4d0e1329 !important; animation: siteLogoGlow 3s ease-in-out infinite !important; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-logo-name, .sc-nav-logo-name, .sr-logo-name) { font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: .06em; color: var(--burgundy); white-space: nowrap; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-links, .sc-nav-links, .sr-nav-links) { display: flex; align-items: center; gap: 28px; flex-shrink: 0; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-link, .sc-nav-link, .sr-nav-link) { display: inline-block; font-family: var(--font-sans); font-size: 14px; font-weight: 600; letter-spacing: .1em; color: var(--burgundy); opacity: 1; text-transform: uppercase; text-decoration: none; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-link, .sc-nav-link, .sr-nav-link):is(:hover, .active) { opacity: 1; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-link, .sc-nav-link, .sr-nav-link).active { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-cart, .sc-nav-cart, .sr-nav-cart) { display: flex; align-items: center; position: relative; color: var(--burgundy); }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-cart, .sc-nav-cart, .sr-nav-cart) svg { width: 21px; height: 21px; }
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-count, .sc-cart-count, .sr-cart-count) { position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--burgundy); color: var(--creme); display: flex; align-items: center; justify-content: center; font-family: var(--font-sans); font-size: 14px; font-weight: 700; }
+:root .footer.footer { font-family: var(--font-sans); font-size: 16px; font-weight: 500; color: var(--burgundy); }
+:root .footer.footer .footer-headline-italic { font-weight: 600; }
+:root .footer.footer .footer-col :is(li, p, a) { font-weight: 500; color: #efd8c3; }
+:root .footer.footer .footer-tagline { font-weight: 600; color: #dfc4ab; }
+:root .footer.footer .footer-headline { margin: 0 0 8px; }
+:root .footer.footer .footer-col p { margin: 0 0 4px; }
+:root .footer.footer .footer-bottom p { margin: 0; }
+@keyframes siteLogoGlow { 50% { filter: drop-shadow(0 0 6px #de82aa66); } }
+@media (max-width: 767px) {
+  :root .ip-nav.ip-nav.ip-nav, .sc-nav.sc-nav.sc-nav, .sr-nav.sr-nav.sr-nav { min-height: 73px; padding: 13px 18px; gap: 12px; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.brand-logo-img.brand-logo-img, .sr-logo-img.sr-logo-img) { width: 46px !important; height: 46px !important; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-logo-name, .sc-nav-logo-name, .sr-logo-name) { display: none; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-links, .sc-nav-links, .sr-nav-links) { gap: 15px; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-link, .sc-nav-link, .sr-nav-link) { font-size: 14px; letter-spacing: .1em; }
+  .sr-nav.sr-nav.sr-nav .sr-hanging-tagline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { :is(.ip-nav, .sc-nav, .sr-nav) :is(.brand-logo-img.brand-logo-img, .sr-logo-img.sr-logo-img) { animation: none !important; } }
+@media (max-width: 360px) {
+  :root .ip-nav.ip-nav.ip-nav, .sc-nav.sc-nav.sc-nav, .sr-nav.sr-nav.sr-nav { padding-inline: 10px; gap: 6px; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.brand-logo-img.brand-logo-img, .sr-logo-img.sr-logo-img) { width: 38px !important; height: 38px !important; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-links, .sc-nav-links, .sr-nav-links) { gap: 5px; }
+  :root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-link, .sc-nav-link, .sr-nav-link) { font-size: 14px; letter-spacing: 0; }
+}
+
+/* Small type must remain legible over translucent blush surfaces. */
+:root :is(.ip-nav, .sc-nav, .sr-nav) :is(.ip-nav-count, .sc-cart-count, .sr-cart-count) { min-width:20px; height:20px; right:-4px; border-radius:10px; line-height:1; }
+:root .footer.footer :is(.footer-bottom, .footer-bottom strong, .footer-simple-copy, .footer-simple-copy strong) { color:#efd8c3; }
+:root .footer.footer .footer-col :is(li,p,a) { font-size:16px; line-height:1.6; overflow-wrap:anywhere; }
+.site-track-icon { display:none; }
+@media(min-width:768px) and (max-width:1100px) {
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-links,.sc-nav-links,.sr-nav-links) { gap:16px; }
+ .sr-nav.sr-nav.sr-nav .sr-hanging-tagline { display:none; }
+}
+@media(max-width:767px) {
+ .site-track-label { display:none; }
+ .site-track-icon { display:block; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-links,.sc-nav-links,.sr-nav-links) { gap:8px; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-link,.sc-nav-link,.sr-nav-link) { letter-spacing:.03em; }
+ :root .ip-nav.ip-nav.ip-nav,.sc-nav.sc-nav.sc-nav,.sr-nav.sr-nav.sr-nav { gap:8px; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) .site-track-link { padding:6px 2px; }
+}
+@media(max-width:360px) {
+ :root .ip-nav.ip-nav.ip-nav,.sc-nav.sc-nav.sc-nav,.sr-nav.sr-nav.sr-nav { padding-inline:8px; gap:4px; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.brand-logo-img.brand-logo-img,.sr-logo-img.sr-logo-img) { width:32px!important; height:32px!important; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-links,.sc-nav-links,.sr-nav-links) { gap:4px; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) :is(.ip-nav-link,.sc-nav-link,.sr-nav-link) { letter-spacing:0; }
+ :root :is(.ip-nav,.sc-nav,.sr-nav) .site-track-link { padding-inline:0; }
+ .site-track-icon { width:18px; height:18px; }
+}

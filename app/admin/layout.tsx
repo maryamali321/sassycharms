@@ -2,7 +2,7 @@ import '@/styles/admin.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: { default: 'Admin – SaasyCharms', template: '%s – Admin' },
+  title: { default: 'Sassy Charms Studio', template: '%s – Sassy Charms Studio' },
   robots: { index: false, follow: false },
 };
 

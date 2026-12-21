@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+
+export async function verifyGiftingFlow({browser,context,db,base,pass}){
+ const request=context.request;const output=path.resolve('artifacts/gifting');await mkdir(output,{recursive:true});
+ const defaults={availability:'coming-soon',openImageUrl:'/images/gifting/open-box.webp',closedImageUrl:'/images/cart/gift-box.webp',videoUrl:'',posterUrl:'/images/gifting/open-box.webp'};
+ const guest=await browser.newContext();assert.equal((await guest.request.put(`${base}/api/admin/gifting`,{data:defaults})).status(),401);await guest.close();
+ let settings=await request.get(`${base}/api/categories/gifting-studio`);assert.equal((await settings.json()).settings.availability,'coming-soon');
+ assert.equal((await request.put(`${base}/api/admin/gifting`,{headers:{Origin:'https://untrusted.invalid'},data:defaults})).status(),401);
+ assert.equal((await request.put(`${base}/api/admin/gifting`,{data:{...defaults,openImageUrl:'https://untrusted.invalid/image.png'}})).status(),400);
+ const created=await request.post(`${base}/api/admin/products`,{data:{name:'Future gifting hamper',slug:'future-gifting-hamper',category:'gifting-studio',price:4200,stockQuantity:5,imageUrl:defaults.openImageUrl}});assert.equal(created.status(),201,await created.text());const gift=await created.json();
+ const countBefore=await db.collection('orders').countDocuments();const ring=await db.collection('products').findOne({slug:'integration-charm-ring'});const ringStock=ring.stockQuantity;
+ const orderBody={customerName:'Gifting integration test',phone:'03294019953',address:'House 9, Test Street Lahore',area:'Model Town',city:'Lahore',items:[{productId:String(ring._id),quantity:1},{productId:gift._id,quantity:1}],availableForPurchase:true};
+ const place=()=>request.post(`${base}/api/orders`,{headers:{'Idempotency-Key':randomUUID()},data:orderBody});
+ const blocked=await place();assert.equal(blocked.status(),409);assert.match((await blocked.json()).message,/coming soon/i);assert.equal(await db.collection('orders').countDocuments(),countBefore);assert.equal((await db.collection('products').findOne({_id:ring._id})).stockQuantity,ringStock);
+ pass('Gifting defaults to Coming Soon; authenticated settings and server purchase lock reject tampering and roll back all stock');
+
+ const page=await context.newPage();await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto(`${base}/admin/gifting`);await page.getByRole('heading',{name:'Gifting Studio',exact:true}).waitFor();assert.equal(await page.getByLabel('Category status',{exact:true}).inputValue(),'coming-soon');
+ await page.getByRole('button',{name:'Save Gifting Studio',exact:true}).click();await page.getByRole('status').filter({hasText:'settings saved'}).waitFor();assert.equal((await db.collection('category_settings').findOne({_id:'gifting-studio'})).availability,'coming-soon');
+ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){await page.setViewportSize({width,height});await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,left:0,behavior:'instant'});});await page.addStyleTag({content:'nextjs-portal{display:none!important}'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:path.join(output,`admin-gifting-${name}.png`),fullPage:true});}
+ assert.equal((await request.put(`${base}/api/admin/gifting`,{data:{...defaults,availability:'available'}})).status(),200);
+ const allowed=await place();assert.equal(allowed.status(),201,await allowed.text());const launchedOrder=await db.collection('orders').findOne({orderNumber:(await allowed.json()).orderNumber});assert.equal(launchedOrder.subtotal,5700);
+ assert.equal((await request.patch(`${base}/api/admin/orders/${launchedOrder._id}`,{data:{status:'cancelled'}})).status(),200);
+ await request.put(`${base}/api/admin/gifting`,{data:defaults});assert.equal((await place()).status(),409);
+ pass('Admin manages persisted gifting media/availability; explicit launch enables stock-checked orders and Coming Soon disables them again');
+
+ await page.goto(`${base}/shop/future-gifting-hamper`);await page.getByText('Gifting Studio — Coming Soon. Purchasing is not available yet.').waitFor();assert.equal(await page.getByRole('button',{name:'Add to Bag',exact:true}).count(),0);assert.equal(await page.locator('.pd-sticky-bar').count(),0);
+ await page.goto(`${base}/shop`);await page.getByRole('heading',{name:'Shop all',exact:true}).waitFor();assert.equal(await page.locator(`[data-product-id="${gift._id}"]`).count(),0);assert.equal(await page.locator('canvas').count(),0);
+ const chrome=()=>page.evaluate(()=>[...document.querySelectorAll('.sc-nav,.sc-nav *,.footer,.footer *')].filter(element=>!element.matches('.sc-cart-count')).map(element=>{const css=getComputedStyle(element);return [element.tagName,element.className,element.getAttribute('href'),...['color','backgroundColor','fontFamily','fontSize','fontWeight','padding','margin','gap','animationName'].map(key=>css[key])];}));
+ const initialChrome=await chrome();await page.getByRole('button',{name:/Gifting Studio/}).first().click();await page.getByRole('heading',{name:'Made just for you.',exact:true}).waitFor();assert.equal(await page.locator('.sc-grid .sc-card').count(),0);assert.deepEqual(await chrome(),initialChrome);
+ await page.getByRole('button',{name:'All',exact:true}).click();await page.getByLabel('Search products',{exact:true}).fill('Integration Charm');await page.getByText('1 product',{exact:true}).waitFor();let card=page.locator(`[data-product-id="${ring._id}"]`);await card.getByRole('button',{name:'Save to favourites'}).click();await card.getByRole('button',{name:'Remove from saved'}).waitFor();await page.reload();card=page.locator(`[data-product-id="${ring._id}"]`);await card.getByRole('button',{name:'Remove from saved'}).waitFor();
+ await page.getByRole('toolbar',{name:'Browse controls'}).getByRole('combobox',{name:'Sort products',exact:true}).selectOption('price-desc');const prices=(await page.locator('.sc-card-price').allTextContents()).map(value=>Number(value.replace(/[^\d.]/g,'')));assert.ok(prices.length>=2);assert.deepEqual(prices,[...prices].sort((a,b)=>b-a));
+ await page.getByRole('button',{name:/^Filter/}).click();await page.getByLabel('Minimum price',{exact:true}).fill('1900');await page.getByRole('button',{name:/^Apply filters/}).click();const filteredPrices=(await page.locator('.sc-card-price').allTextContents()).map(value=>Number(value.match(/Rs\.\s*([\d,]+)/)?.[1].replaceAll(',','')));assert.ok(filteredPrices.length>0);assert.ok(filteredPrices.every(price=>price>=1900));await page.getByRole('button',{name:/^Filter/}).click();await page.getByRole('button',{name:'Clear all',exact:true}).click();
+ await card.getByRole('button',{name:'Add Integration Charm Ring to bag',exact:true}).click();await page.getByRole('status').filter({hasText:'added to your bag'}).waitFor();
+ const variant=page.locator('.sc-card').filter({hasText:'Integration Size Ring'});await variant.getByRole('button',{name:'Choose options for Integration Size Ring',exact:true}).click();await page.waitForURL('**/shop/integration-size-ring');await page.getByLabel('Size or variant').waitFor();
+ pass('Explore hides future gifts, preserves header/footer, supports search/sort/wishlist, add feedback and variant selection');
+
+ const badVideo=await request.post(`${base}/api/admin/upload`,{multipart:{kind:'video',file:{name:'fake.mp4',mimeType:'video/mp4',buffer:Buffer.from('not video')}}});assert.equal(badVideo.status(),400);
+ let uploadKind='';await page.route('**/api/admin/upload',route=>{uploadKind=route.request().postDataBuffer().toString().includes('video')?'video':'image';return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({url:'/videos/collections/bracelets.mp4',kind:'video'})});});
+ await page.goto(`${base}/admin/gifting`);await page.getByLabel('Upload optional unboxing video',{exact:true}).setInputFiles('public/videos/collections/bracelets.mp4');await page.waitForFunction(()=>document.querySelector('#gifting-videoUrl')?.value==='/videos/collections/bracelets.mp4');assert.equal(uploadKind,'video');
+ await page.getByRole('button',{name:'Save Gifting Studio',exact:true}).click();await page.getByRole('status').filter({hasText:'settings saved'}).waitFor();
+ const auto=await context.newPage();await auto.setViewportSize({width:1100,height:480});await auto.goto(`${base}/shop?category=gifting-studio`);await auto.locator('.gs-feature .gs-gift-video').waitFor();await auto.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));await auto.locator('.gs-feature .gs-unboxing[data-active="false"]').waitFor();assert.equal(await auto.locator('.gs-gift-video').count(),0);
+ await auto.emulateMedia({reducedMotion:'reduce'});await auto.reload();assert.equal(await auto.locator('.gs-gift-video').count(),0);await auto.close();await request.put(`${base}/api/admin/gifting`,{data:defaults});
+ pass('Gifting image/video management validates files; uploaded video preview stops offscreen and respects reduced motion');
+
+ const animation=await context.newPage();await animation.setViewportSize({width:1100,height:480});await animation.goto(`${base}/shop?category=gifting-studio`);const stage=animation.locator('.gs-feature .gs-unboxing');await stage.locator('[aria-label="Close gift preview"]').waitFor({timeout:4000});await stage.locator('[aria-label="Open gift preview"]').waitFor({timeout:6000});await stage.getByRole('button',{name:'Open gift preview'}).click();assert.equal(await stage.getAttribute('data-open'),'true');await stage.getByRole('button',{name:'Close gift preview'}).click();assert.equal(await stage.getAttribute('data-open'),'false');await animation.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));await animation.locator('.gs-feature .gs-unboxing[data-active="false"]').waitFor();const stopped=await stage.getAttribute('data-open');await animation.waitForTimeout(4500);assert.equal(await stage.getAttribute('data-open'),stopped);await animation.close();
+ await page.close();await request.delete(`${base}/api/admin/products/${gift._id}`);await request.put(`${base}/api/admin/gifting`,{data:defaults});
+ pass('Gift unboxing automatically opens/closes, responds immediately to manual controls and pauses offscreen');
+ await writeFile(path.join(output,'integration-verification.json'),JSON.stringify({passed:true,cloudinaryUploadUIIntercepted:true,purchasingDefault:'coming-soon',actualAtlasModified:false},null,2));
+}

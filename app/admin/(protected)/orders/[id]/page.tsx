@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import OrderStatusSelect from '@/components/admin/OrderStatusSelect';
 import type { Order, OrderStatus } from '@/lib/types';
+import { normalizePakistanPhone } from '@/lib/phone';
 
 export const metadata: Metadata = { title: 'Order Details' };
 
@@ -11,6 +12,7 @@ type Params = Promise<{ id: string }>;
 
 export default async function AdminOrderDetailPage({ params }: { params: Params }) {
   const { id } = await params;
+  if(!/^[a-f\d]{24}$/i.test(id)) notFound();
   const db = await getDb();
   const doc = await db.collection('orders').findOne({ _id: new ObjectId(id) });
   if (!doc) notFound();
@@ -25,13 +27,14 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
         <div className="admin-order-status-row">
           <span>Status:</span>
           <OrderStatusSelect orderId={order._id} status={order.status as OrderStatus} />
+          <span>Payment:</span><OrderStatusSelect orderId={order._id} status={order.paymentStatus || 'unpaid'} field="paymentStatus" />
         </div>
 
         <h3>Customer</h3>
         <p>{order.customerName}</p>
-        <p>{order.phone}</p>
+        <p>{order.phone} {normalizePakistanPhone(order.phone) && <a href={`https://wa.me/${normalizePakistanPhone(order.phone)}?text=${encodeURIComponent(`Hi ${order.customerName}, regarding your Sassy Charms order ${order.orderNumber}.`)}`} target="_blank" rel="noopener noreferrer">Contact customer on WhatsApp ↗</a>}</p>
         <p>
-          {order.address}, {order.city}
+          {order.address}, {order.area}, {order.city}
         </p>
 
         <h3>Items</h3>
@@ -48,7 +51,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
             <tbody>
               {order.items.map((item, index) => (
                 <tr key={index}>
-                  <td>{item.name}</td>
+                  <td>{item.name}{item.variantLabel && <small> · {item.variantLabel}</small>}{item.size && <small> · {item.size}</small>}</td>
                   <td>{item.quantity}</td>
                   <td>Rs. {item.price.toLocaleString()}</td>
                   <td>Rs. {(item.price * item.quantity).toLocaleString()}</td>
@@ -66,8 +69,11 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
             </p>
           ) : null}
           <p>
-            <strong>Total: Rs. {order.total.toLocaleString()}</strong>
+            Delivery: {order.deliveryCharge == null ? 'To be confirmed' : `Rs. ${order.deliveryCharge}`}
           </p>
+          <p><strong>{order.deliveryCharge == null ? 'Merchandise total' : 'Total'}: Rs. {order.total.toLocaleString()}</strong></p>
+          <p>Placed: {new Date(order.createdAt).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})} (Pakistan time)</p>
+          {order.notes && <p>Notes: {order.notes}</p>}
         </div>
       </div>
     </div>

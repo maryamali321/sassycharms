@@ -11,6 +11,7 @@ type Params = Promise<{ id: string }>;
 
 export default async function EditCouponPage({ params }: { params: Params }) {
   const { id } = await params;
+  if(!/^[a-f\d]{24}$/i.test(id))notFound();
   const db = await getDb();
   const doc = await db.collection('coupons').findOne({ _id: new ObjectId(id) });
   if (!doc) notFound();

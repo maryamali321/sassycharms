@@ -4,18 +4,27 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from './CartProvider';
+import CartShoppingBag from './CartShoppingBag';
 
 export default function CartView() {
-  const { items, subtotal, total, appliedCoupon, updateQuantity, removeItem, applyCoupon, clearCoupon } =
-    useCart();
+  const { items, subtotal, total, appliedCoupon, updateQuantity, removeItem, applyCoupon, clearCoupon } = useCart();
   const [code, setCode] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
+  const [couponMsg, setCouponMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
+  const [removing, setRemoving] = useState<Set<string>>(new Set());
+
+  function removeWithAnimation(productId: string) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      removeItem(productId);
+      return;
+    }
+    setRemoving(current => new Set(current).add(productId));
+  }
 
   async function handleApplyCoupon() {
     if (!code.trim()) return;
     setChecking(true);
-    setMessage(null);
+    setCouponMsg(null);
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
@@ -25,13 +34,13 @@ export default function CartView() {
       const data = await res.json();
       if (res.ok && data.valid) {
         applyCoupon({ code: code.trim().toUpperCase(), discountAmount: data.discountAmount });
-        setMessage(`"${code.trim().toUpperCase()}" applied!`);
+        setCouponMsg({ text: `"${code.trim().toUpperCase()}" applied.`, ok: true });
       } else {
         clearCoupon();
-        setMessage(data.message ?? 'Invalid discount code.');
+        setCouponMsg({ text: data.message ?? 'Invalid code.', ok: false });
       }
     } catch {
-      setMessage('Something went wrong — please try again.');
+      setCouponMsg({ text: 'Could not validate. Please try again.', ok: false });
     } finally {
       setChecking(false);
     }
@@ -39,86 +48,85 @@ export default function CartView() {
 
   if (items.length === 0) {
     return (
-      <div className="cart-empty">
-        <div className="cart-empty-icon">🛍️</div>
-        <h2>Your bag is empty</h2>
-        <p>Add a little sparkle to your cart!</p>
-        <Link href="/shop" className="btn-primary">
-          Shop Now
-        </Link>
-      </div>
+      <main className="cv-empty">
+        <div className="cv-empty-bag" aria-hidden="true"><Image src="/images/cart/shopping-bag.webp" alt="" fill sizes="160px" unoptimized /></div>
+        <p className="cv-eyebrow">A LITTLE ROOM FOR SOMETHING LOVELY</p>
+        <h1 className="cv-empty-heading">Your bag is waiting.</h1>
+        <p className="cv-empty-sub">Find a little something that feels like you.</p>
+        <Link href="/shop" className="cv-empty-cta">Explore the collection <span aria-hidden="true">↗</span></Link>
+      </main>
     );
   }
 
+  const itemCount = items.reduce((n, item) => n + item.quantity, 0);
+
   return (
-    <div className="cart-layout">
-      <div className="cart-items">
-        {items.map((item) => (
-          <div className="cart-item" key={item.productId}>
-            <div className="cart-item-img">
-              <Image src={item.imageUrl} alt={item.name} fill sizes="100px" style={{ objectFit: 'cover' }} />
+    <>
+      <main className="cv-wrap">
+        <div className="cv-lahore">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="12" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.4" /></svg>
+          <span><strong>Hey, Lahore!</strong> Currently delivering within Lahore only.</span>
+        </div>
+
+        <div className="cv-layout">
+          <div className="cv-items-col">
+            <header className="cv-items-header">
+              <p className="cv-eyebrow">THE SASSY EDIT / YOUR BAG</p>
+              <h1 className="cv-heading">Good taste, bestie.</h1>
+              <p className="cv-heading-sub" aria-live="polite">{itemCount} little {itemCount === 1 ? 'thing' : 'things'} in your bag.</p>
+              <Link href="/shop" className="cv-continue">Continue shopping <span aria-hidden="true">→</span></Link>
+            </header>
+
+            <div className="cv-items" aria-label="Your selected jewellery">
+              {items.map(item => (
+                <article key={item.lineId || item.productId} className={`cv-row${removing.has(item.lineId || item.productId) ? ' is-removing' : ''}`} data-product={item.productId} aria-label={item.name} aria-busy={removing.has(item.lineId || item.productId)} onAnimationEnd={event => { if (event.target === event.currentTarget && removing.has(item.lineId || item.productId)) { removeItem(item.lineId || item.productId); setRemoving(current => { const next = new Set(current); next.delete(item.lineId || item.productId); return next; }); } }}>
+                  <Link href={`/shop/${item.slug}`} className="cv-row-img" aria-label={`View ${item.name}`}>
+                    <Image src={item.imageUrl} alt={item.name} fill sizes="(max-width: 700px) 80px, 120px" style={{ objectFit: 'contain' }} />
+                  </Link>
+                  <div className="cv-row-info">
+                    <h2 className="cv-row-name"><Link href={`/shop/${item.slug}`}>{item.name}</Link></h2>
+                    <p className="cv-row-price">Rs. {item.price.toLocaleString()}</p>
+                    {(item.variantLabel || item.size) && <p className="cv-row-price">{[item.variantLabel,item.size].filter(Boolean).join(' · ')}</p>}
+                  </div>
+                  <div className="cv-row-qty" role="group" aria-label={`Quantity for ${item.name}`}>
+                    <button type="button" disabled={removing.has(item.lineId || item.productId)} aria-label={`Decrease quantity of ${item.name}`} onClick={() => item.quantity === 1 ? removeWithAnimation(item.lineId || item.productId) : updateQuantity(item.lineId || item.productId, item.quantity - 1)}>−</button>
+                    <span key={item.quantity} aria-live="polite">{item.quantity}</span>
+                    <button type="button" disabled={removing.has(item.lineId || item.productId)} aria-label={`Increase quantity of ${item.name}`} onClick={() => updateQuantity(item.lineId || item.productId, item.quantity + 1)}>+</button>
+                  </div>
+                  <p className="cv-row-total">Rs. {(item.price * item.quantity).toLocaleString()}</p>
+                  <button type="button" className="cv-row-remove" disabled={removing.has(item.lineId || item.productId)} aria-label={`Remove ${item.name}`} onClick={() => removeWithAnimation(item.lineId || item.productId)}>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+                  </button>
+                </article>
+              ))}
             </div>
-            <div className="cart-item-info">
-              <h4>{item.name}</h4>
-              <p className="cart-item-price">Rs. {item.price.toLocaleString()}</p>
-            </div>
-            <div className="cart-item-qty">
-              <button type="button" onClick={() => updateQuantity(item.productId, item.quantity - 1)}>
-                −
-              </button>
-              <span>{item.quantity}</span>
-              <button type="button" onClick={() => updateQuantity(item.productId, item.quantity + 1)}>
-                +
-              </button>
-            </div>
-            <p className="cart-item-total">Rs. {(item.price * item.quantity).toLocaleString()}</p>
-            <button
-              type="button"
-              className="cart-item-remove"
-              aria-label={`Remove ${item.name}`}
-              onClick={() => removeItem(item.productId)}
-            >
-              <i className="fas fa-trash" />
-            </button>
           </div>
-        ))}
-      </div>
 
-      <div className="cart-summary">
-        <h3>Order Summary</h3>
-        <div className="cart-summary-row">
-          <span>Subtotal</span>
-          <span>Rs. {subtotal.toLocaleString()}</span>
-        </div>
-        {appliedCoupon ? (
-          <div className="cart-summary-row cart-summary-discount">
-            <span>Discount ({appliedCoupon.code})</span>
-            <span>−Rs. {appliedCoupon.discountAmount.toLocaleString()}</span>
+          <div className="cv-order-col">
+            <CartShoppingBag />
+            <aside className="cv-summary" aria-labelledby="cv-summary-heading">
+              <h2 id="cv-summary-heading" className="cv-summary-heading">Order summary</h2>
+              <p className="cv-summary-count">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
+              <div className="cv-summary-rows">
+                <div className="cv-summary-row"><span>Subtotal</span><span>Rs. {subtotal.toLocaleString()}</span></div>
+                {appliedCoupon && <div className="cv-summary-row cv-summary-discount"><span>Discount ({appliedCoupon.code})</span><span>−Rs. {appliedCoupon.discountAmount.toLocaleString()}</span></div>}
+                <div className="cv-summary-row cv-summary-total"><span>Total</span><span>Rs. {total.toLocaleString()}</span></div>
+              </div>
+              <div className="cv-coupon">
+                <input type="text" placeholder="Discount code" value={code} onChange={event => setCode(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); handleApplyCoupon(); } }} aria-label="Discount code" />
+                <button type="button" onClick={handleApplyCoupon} disabled={checking}>{checking ? 'Checking…' : 'Apply'}</button>
+              </div>
+              {couponMsg && <p className={`cv-coupon-msg${couponMsg.ok && appliedCoupon ? ' ok' : ''}`} role="status">{couponMsg.ok && !appliedCoupon ? 'Bag updated. Reapply your discount code.' : couponMsg.text}</p>}
+              <Link href="/checkout" className="cv-checkout-btn">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                Proceed to Checkout
+              </Link>
+              <p className="cv-delivery-note">Delivery charges, if any, will be confirmed separately.</p>
+              <p className="cv-checkout-note">No online payment required. WhatsApp is optional.</p>
+            </aside>
           </div>
-        ) : null}
-        <div className="cart-summary-row cart-summary-total">
-          <span>Total</span>
-          <span>Rs. {total.toLocaleString()}</span>
         </div>
-
-        <div className="cart-coupon">
-          <input
-            type="text"
-            placeholder="Discount code"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-          />
-          <button type="button" onClick={handleApplyCoupon} disabled={checking}>
-            {checking ? '...' : 'Apply'}
-          </button>
-        </div>
-        {message ? <p className="cart-coupon-message">{message}</p> : null}
-
-        <Link href="/checkout" className="btn-primary cart-checkout-btn">
-          <i className="fab fa-whatsapp" /> Checkout on WhatsApp
-        </Link>
-        <p className="cart-note">No payment needed now — you&apos;ll confirm your order with us on WhatsApp.</p>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }
