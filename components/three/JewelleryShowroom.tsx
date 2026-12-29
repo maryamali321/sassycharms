@@ -574,12 +574,12 @@ function ShowroomScene({
       <pointLight position={[0, 4, 1]} intensity={1.0} color="#F0D8B8" distance={12} />
       <Environment preset="studio" />
       {/* fog blends white floor into creme background — removes hard horizon line */}
-      <fog attach="fog" args={['#EEE4DA', 4, 14]} />
+      <fog attach="fog" args={['#EBD3DA', 4, 14]} />
 
       {/* ── Ground plane ── */}
       <mesh position={[0, -1.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[60, 20]} />
-        <meshStandardMaterial color="#EEE4DA" metalness={0} roughness={0.9} />
+        <meshStandardMaterial color="#EBD3DA" metalness={0} roughness={0.9} />
       </mesh>
 
       {/* ── All items ── */}

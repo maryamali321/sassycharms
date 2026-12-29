@@ -33,6 +33,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
 
         <h3>Customer</h3>
         <p>{order.customerName}</p>
+        {order.email && <p><a href={`mailto:${order.email}`}>{order.email}</a></p>}
         <p>{order.phone} {normalizePakistanPhone(order.phone) && <a href={`https://wa.me/${normalizePakistanPhone(order.phone)}?text=${encodeURIComponent(orderToCustomerMessage(order))}`} target="_blank" rel="noopener noreferrer">Contact customer on WhatsApp ↗</a>}</p>
         <p>
           {order.address}, {order.area}, {order.city}

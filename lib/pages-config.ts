@@ -25,7 +25,7 @@ export const PAGE_DEFAULTS: Record<PageSlug, SitePage> = {
     textSize: 'medium',
     items: [],
     body: `## What we collect
-- **Orders:** your name, phone number, delivery address, area and any order notes.
+- **Orders:** your name, email address, phone number, delivery address, area and any order notes.
 - **Contact form:** your name, email address, message and order number if you add one.
 - **Reviews:** the name, rating and review you submit.
 

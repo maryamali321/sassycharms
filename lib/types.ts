@@ -67,6 +67,7 @@ export type Order = {
   paymentStatus?: PaymentStatus;
   customerName: string;
   phone: string;
+  email?: string;
   address: string;
   area?: string;
   city: string;

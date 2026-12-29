@@ -23,7 +23,7 @@ export default function CheckoutForm({ deliveryCharge }: { deliveryCharge: numbe
     if (!normalizePakistanPhone(String(form.get('phone') || ''))) { setError('Enter a valid Pakistani mobile number, such as 03xx xxxxxxx.'); return; }
     locked.current = true; setSubmitting(true); setError('');
     try {
-      const payload = { items: items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.variantId ? { variantId: item.variantId } : {}), ...(item.pairVariantId ? { pairVariantId: item.pairVariantId } : {}) })), couponCode: appliedCoupon?.code, customerName: form.get('customerName'), phone: form.get('phone'), address: form.get('address'), area: form.get('area'), city: form.get('city'), notes: form.get('notes') };
+      const payload = { items: items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.variantId ? { variantId: item.variantId } : {}), ...(item.pairVariantId ? { pairVariantId: item.pairVariantId } : {}) })), couponCode: appliedCoupon?.code, customerName: form.get('customerName'), email: form.get('email'), phone: form.get('phone'), address: form.get('address'), area: form.get('area'), city: form.get('city'), notes: form.get('notes') };
       // Retain the same key across reloads/retries, but issue a new one if details change.
       const serialized = JSON.stringify(payload);
       let attempt: { payload: string; key: string } | null = null;
@@ -49,6 +49,7 @@ export default function CheckoutForm({ deliveryCharge }: { deliveryCharge: numbe
       <div className="co-form-heading"><span>01</span><h2>Delivery details</h2></div>
       <p className="co-note">Currently delivering within Lahore only.</p>
       <div className="co-field-pair"><label>Full name<input name="customerName" autoComplete="name" required minLength={2} maxLength={100} placeholder="Your full name" /></label><label>Phone number<input name="phone" type="tel" autoComplete="tel" required maxLength={30} placeholder="03xx xxxxxxx" /></label></div>
+      <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" /></label>
       <label>Complete delivery address<textarea name="address" autoComplete="street-address" rows={3} required minLength={10} maxLength={500} placeholder="House / flat number, street and nearby landmark" /></label>
       <div className="co-field-pair"><label>Area or locality<input name="area" autoComplete="address-level3" required minLength={2} maxLength={120} placeholder="e.g. Johar Town" /></label><label>City<select name="city" autoComplete="address-level2" defaultValue="Lahore" required><option value="Lahore">Lahore</option></select></label></div>
       <label>Order notes <span className="co-optional">(optional)</span><textarea name="notes" maxLength={1500} rows={2} placeholder="Anything you’d like us to know?" /></label>

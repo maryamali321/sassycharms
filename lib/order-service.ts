@@ -15,7 +15,7 @@ export class OrderError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 export type RequestedItem = { productId: string; variantId?: string; pairVariantId?: string; quantity: number };
-export type OrderInput = { items: RequestedItem[]; customerName: string; phone: string; address: string; area: string; city: string; notes: string; couponCode: string };
+export type OrderInput = { items: RequestedItem[]; customerName: string; email: string; phone: string; address: string; area: string; city: string; notes: string; couponCode: string };
 export type OrderDocument = Order & { _id: ObjectId; idempotencyKey: string; requestHash: string; receiptToken: string; updatedAt?: string };
 type ProductDocument = Omit<Product, '_id'> & { _id: ObjectId };
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -25,14 +25,16 @@ export function parseOrderInput(body: unknown): OrderInput {
   const data = body as Record<string, unknown>;
   const customerName = text(data.customerName, 100);
   const phone = normalizePakistanPhone(text(data.phone, 30));
+  const email = text(data.email, 255).toLowerCase();
   const address = text(data.address, 500);
   const area = text(data.area, 120);
   if (customerName.length < 2) throw new OrderError('Please enter your full name.');
   if (!phone) throw new OrderError('Enter a valid Pakistani mobile number, such as 03xx xxxxxxx.');
+  if (email.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) throw new OrderError('Please enter a valid email address.');
   if (address.length < 10) throw new OrderError('Please enter your complete delivery address.');
   if (area.length < 2) throw new OrderError('Please enter your area or locality.');
   if (!isCitySupported(text(data.city, 100))) throw new OrderError(DELIVERY_ERROR_MESSAGE, 422);
-  return { items:parseRequestedItems(data.items), customerName, phone, address, area, city: 'Lahore', notes: text(data.notes, 1500), couponCode: text(data.couponCode, 60).toUpperCase() };
+  return { items:parseRequestedItems(data.items), customerName, email, phone, address, area, city: 'Lahore', notes: text(data.notes, 1500), couponCode: text(data.couponCode, 60).toUpperCase() };
 }
 
 export function parseRequestedItems(items:unknown):RequestedItem[]{
@@ -65,8 +67,8 @@ export function configuredDeliveryCharge(): number | null {
 }
 
 export function publicOrder(order: OrderDocument): Order {
-  const { orderNumber, status, paymentStatus, customerName, phone, address, area, city, items, couponCode, discountAmount, subtotal, total, deliveryCharge, notes, createdAt } = order;
-  return { orderNumber, status, paymentStatus: paymentStatus || 'unpaid', customerName, phone, address, area, city, items, couponCode, discountAmount, subtotal, total, deliveryCharge: deliveryCharge ?? null, notes, createdAt };
+  const { orderNumber, status, paymentStatus, customerName, email, phone, address, area, city, items, couponCode, discountAmount, subtotal, total, deliveryCharge, notes, createdAt } = order;
+  return { orderNumber, status, paymentStatus: paymentStatus || 'unpaid', customerName, email, phone, address, area, city, items, couponCode, discountAmount, subtotal, total, deliveryCharge: deliveryCharge ?? null, notes, createdAt };
 }
 
 export function orderWhatsApp(order: Order): string {
@@ -123,7 +125,7 @@ export async function placeOrder(input: OrderInput, idempotencyKey: string): Pro
         discountAmount = Math.min(subtotal, result.discountAmount);
       }
       const deliveryCharge = configuredDeliveryCharge();
-      const created: OrderDocument = { _id: new ObjectId(), orderNumber: `SC-${randomUUID().replaceAll('-', '').slice(0,16).toUpperCase()}`, idempotencyKey, requestHash, receiptToken: randomBytes(32).toString('base64url'), status: 'pending', paymentStatus: 'unpaid', customerName: input.customerName, phone: input.phone, address: input.address, area: input.area, city: 'Lahore', notes: input.notes, couponCode: input.couponCode || undefined, items, subtotal, discountAmount, deliveryCharge, total: Math.round((subtotal - discountAmount + (deliveryCharge || 0)) * 100) / 100, createdAt: new Date().toISOString(), stockRestored: false };
+      const created: OrderDocument = { _id: new ObjectId(), orderNumber: `SC-${randomUUID().replaceAll('-', '').slice(0,16).toUpperCase()}`, idempotencyKey, requestHash, receiptToken: randomBytes(32).toString('base64url'), status: 'pending', paymentStatus: 'unpaid', customerName: input.customerName, email: input.email, phone: input.phone, address: input.address, area: input.area, city: 'Lahore', notes: input.notes, couponCode: input.couponCode || undefined, items, subtotal, discountAmount, deliveryCharge, total: Math.round((subtotal - discountAmount + (deliveryCharge || 0)) * 100) / 100, createdAt: new Date().toISOString(), stockRestored: false };
       await orders.insertOne(created, { session });
       return created;
     }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
