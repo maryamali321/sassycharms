@@ -7,6 +7,7 @@ import {findPair,pairGroups} from './product-variants';
 import { normalizePakistanPhone } from './phone';
 import { isCitySupported, DELIVERY_ERROR_MESSAGE } from './delivery';
 import { businessWhatsApp } from './business';
+import { orderToStoreMessage } from './order-messages';
 import { isGiftingAvailable } from './gifting';
 import type { Order, OrderItem, Product } from './types';
 
@@ -69,14 +70,7 @@ export function publicOrder(order: OrderDocument): Order {
 }
 
 export function orderWhatsApp(order: Order): string {
-  return businessWhatsApp([
-    'Hi Sassy Charms!', '', 'I have placed an order through your website.', '',
-    `Order ID: ${order.orderNumber}`, `Customer Name: ${order.customerName}`, '', 'My Order:',
-    ...order.items.flatMap(item => [`${item.name} × ${item.quantity}`, ...[item.variantLabel, item.size].filter(Boolean).map(String), `Rs. ${(item.price * item.quantity).toLocaleString('en-PK')}`]), '',
-    `Subtotal: Rs. ${order.subtotal.toLocaleString('en-PK')}`, `Discount: Rs. ${(order.discountAmount || 0).toLocaleString('en-PK')}`,
-    `Delivery: ${order.deliveryCharge == null ? 'To be confirmed' : `Rs. ${order.deliveryCharge}`}`,
-    `${order.deliveryCharge == null ? 'Merchandise total' : 'Total'}: Rs. ${order.total.toLocaleString('en-PK')}`, '', 'Please confirm my order and delivery details.', '', 'Thank you!',
-  ].join('\n'));
+  return businessWhatsApp(orderToStoreMessage(order));
 }
 
 export async function placeOrder(input: OrderInput, idempotencyKey: string): Promise<{ order: OrderDocument; replay: boolean }> {

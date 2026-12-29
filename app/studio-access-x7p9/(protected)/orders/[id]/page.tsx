@@ -5,6 +5,7 @@ import { getDb } from '@/lib/mongodb';
 import OrderStatusSelect from '@/components/admin/OrderStatusSelect';
 import type { Order, OrderStatus } from '@/lib/types';
 import { normalizePakistanPhone } from '@/lib/phone';
+import { orderToCustomerMessage } from '@/lib/order-messages';
 
 export const metadata: Metadata = { title: 'Order Details' };
 
@@ -32,7 +33,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
 
         <h3>Customer</h3>
         <p>{order.customerName}</p>
-        <p>{order.phone} {normalizePakistanPhone(order.phone) && <a href={`https://wa.me/${normalizePakistanPhone(order.phone)}?text=${encodeURIComponent(`Hi ${order.customerName}, regarding your Sassy Charms order ${order.orderNumber}.`)}`} target="_blank" rel="noopener noreferrer">Contact customer on WhatsApp ↗</a>}</p>
+        <p>{order.phone} {normalizePakistanPhone(order.phone) && <a href={`https://wa.me/${normalizePakistanPhone(order.phone)}?text=${encodeURIComponent(orderToCustomerMessage(order))}`} target="_blank" rel="noopener noreferrer">Contact customer on WhatsApp ↗</a>}</p>
         <p>
           {order.address}, {order.area}, {order.city}
         </p>
