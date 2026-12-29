@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProductBySlug, getProducts } from '@/lib/products';
+import { getProductInfo } from '@/lib/product-info';
 import { CATEGORIES } from '@/lib/categories';
 import ProductDetail from '@/components/ProductDetail';
 import ProductCard from '@/components/ProductCard';
@@ -43,6 +44,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  const { sections } = await getProductInfo();
   const allProducts  = await getProducts();
   const sameCategory = allProducts.filter(p => p.category === product.category && p._id !== product._id);
   const otherProducts = allProducts.filter(p => p.category !== product.category && p.featured);
@@ -97,7 +99,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
         {/* Main product section */}
         <main className="pd-main">
-          <ProductDetail product={product} />
+          <ProductDetail product={product} infoSections={sections} />
         </main>
 
         <ProductReviews key={product._id} productId={product._id} />

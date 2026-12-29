@@ -23,7 +23,7 @@ export default function CheckoutForm({ deliveryCharge }: { deliveryCharge: numbe
     if (!normalizePakistanPhone(String(form.get('phone') || ''))) { setError('Enter a valid Pakistani mobile number, such as 03xx xxxxxxx.'); return; }
     locked.current = true; setSubmitting(true); setError('');
     try {
-      const payload = { items: items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.variantId ? { variantId: item.variantId } : {}) })), couponCode: appliedCoupon?.code, customerName: form.get('customerName'), phone: form.get('phone'), address: form.get('address'), area: form.get('area'), city: form.get('city'), notes: form.get('notes') };
+      const payload = { items: items.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.variantId ? { variantId: item.variantId } : {}), ...(item.pairVariantId ? { pairVariantId: item.pairVariantId } : {}) })), couponCode: appliedCoupon?.code, customerName: form.get('customerName'), phone: form.get('phone'), address: form.get('address'), area: form.get('area'), city: form.get('city'), notes: form.get('notes') };
       // Retain the same key across reloads/retries, but issue a new one if details change.
       const serialized = JSON.stringify(payload);
       let attempt: { payload: string; key: string } | null = null;

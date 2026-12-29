@@ -57,6 +57,9 @@ export default function Footer({ simple = false }: { simple?: boolean }) {
             <ul>
               <li><Link href="/track">Track order</Link></li>
               <li><Link href="/contact">Contact us</Link></li>
+              <li><Link href="/faqs">FAQs</Link></li>
+              <li><Link href="/privacy-policy">Privacy Policy</Link></li>
+              <li><Link href="/terms">Terms &amp; Conditions</Link></li>
               <li>
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>
               </li>
@@ -71,7 +74,7 @@ export default function Footer({ simple = false }: { simple?: boolean }) {
 
         <div className="footer-mobile-links">
           <details><summary>Explore</summary><div><Link href="/shop">Shop all</Link><Link href="/about">Our story</Link><Link href="/shop?category=gifting-studio">Gifting Studio</Link></div></details>
-          <details><summary>Here to help</summary><div><Link href="/track">Track your order</Link><Link href="/contact">Contact us</Link><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></details>
+          <details><summary>Here to help</summary><div><Link href="/track">Track your order</Link><Link href="/contact">Contact us</Link><Link href="/faqs">FAQs</Link><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms">Terms &amp; Conditions</Link><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></details>
           <details><summary>Say hello</summary><div><a href={BUSINESS.emailUrl}>{BUSINESS.email}</a><span>{BUSINESS.location}</span></div></details>
         </div>
 

@@ -3,6 +3,7 @@ import { ObjectId, type ClientSession } from 'mongodb';
 import { getDb, getMongoClient, ensureCommerceIndexes } from './mongodb';
 import { validateCoupon, type CouponDoc,type CouponLine } from './coupons';
 import {isProductOnSale} from './product-pricing';
+import {findPair,pairGroups} from './product-variants';
 import { normalizePakistanPhone } from './phone';
 import { isCitySupported, DELIVERY_ERROR_MESSAGE } from './delivery';
 import { businessWhatsApp } from './business';
@@ -12,7 +13,7 @@ import type { Order, OrderItem, Product } from './types';
 export class OrderError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
-export type RequestedItem = { productId: string; variantId?: string; quantity: number };
+export type RequestedItem = { productId: string; variantId?: string; pairVariantId?: string; quantity: number };
 export type OrderInput = { items: RequestedItem[]; customerName: string; phone: string; address: string; area: string; city: string; notes: string; couponCode: string };
 export type OrderDocument = Order & { _id: ObjectId; idempotencyKey: string; requestHash: string; receiptToken: string; updatedAt?: string };
 type ProductDocument = Omit<Product, '_id'> & { _id: ObjectId };
@@ -42,12 +43,14 @@ export function parseRequestedItems(items:unknown):RequestedItem[]{
     if (typeof item.productId !== 'string' || !/^[a-f\d]{24}$/i.test(item.productId)) throw new OrderError('A product is unavailable. Please refresh your bag.');
     if (!Number.isInteger(item.quantity) || Number(item.quantity) < 1 || Number(item.quantity) > 99) throw new OrderError('Product quantities must be whole numbers between 1 and 99.');
     if (item.variantId !== undefined && (typeof item.variantId !== 'string' || item.variantId.length > 80)) throw new OrderError('Invalid product option.');
+    if (item.pairVariantId !== undefined && (typeof item.pairVariantId !== 'string' || item.pairVariantId.length > 80)) throw new OrderError('Invalid product option.');
     const variantId = text(item.variantId, 80) || undefined;
+    const pairVariantId = text(item.pairVariantId, 80) || undefined;
     const productId = item.productId.toLowerCase();
-    const key = `${productId}:${variantId || ''}`;
+    const key = `${productId}:${variantId || ''}:${pairVariantId || ''}`;
     const quantity = (merged.get(key)?.quantity ?? 0) + Number(item.quantity);
     if (quantity > 99) throw new OrderError('Too many units of the same product.');
-    merged.set(key, { productId, quantity, ...(variantId ? { variantId } : {}) });
+    merged.set(key, { productId, quantity, ...(variantId ? { variantId } : {}), ...(pairVariantId ? { pairVariantId } : {}) });
   }
   return [...merged.values()].sort((a,b) => `${a.productId}:${a.variantId}`.localeCompare(`${b.productId}:${b.variantId}`));
 }
@@ -103,13 +106,18 @@ export async function placeOrder(input: OrderInput, idempotencyKey: string): Pro
         const variant = product.variants?.find(option => option.id === requested.variantId);
         if (product.variants?.length && !variant) throw new OrderError(`Please select an available option for ${product.name}.`, 422);
         if (requested.variantId && !variant) throw new OrderError(`The selected option for ${product.name} is unavailable.`, 409);
-        const price = variant?.price ?? product.price;
+        const pair = findPair(product, requested.variantId, requested.pairVariantId);
+        if (pairGroups(product) ? !pair : requested.pairVariantId) throw new OrderError(`Please remove ${product.name} from your bag and choose both sizes again.`, 422);
+        const price = pair?.price ?? variant?.price ?? product.price;
         if (!Number.isFinite(price) || price < 0) throw new OrderError('A product price is unavailable.', 409);
-        const query = { _id: product._id, stockQuantity: { $gte: requested.quantity }, ...(variant ? { variants: { $elemMatch: { id: variant.id, stockQuantity: { $gte: requested.quantity } } } } : {}) };
-        const update = { $inc: { stockQuantity: -requested.quantity, ...(variant ? { 'variants.$.stockQuantity': -requested.quantity } : {}) } };
-        const updated = await db.collection<ProductDocument>('products').updateOne(query, update, { session });
-        if (updated.modifiedCount !== 1) throw new OrderError(`Not enough stock for ${product.name}. Please update your bag.`, 409);
-        items.push({ productId: requested.productId, slug: product.slug, name: product.name, quantity: requested.quantity, price: Math.round(price * 100) / 100, imageUrl: product.imageUrl, ...(variant ? { variantId: variant.id, variantLabel: variant.label, size: variant.size } : {}) });
+        // A pair takes one unit from each ring size; the transaction rolls both back if either is short.
+        for (const option of pair ? [pair.his, pair.her] : [variant]) {
+          const query = { _id: product._id, stockQuantity: { $gte: requested.quantity }, ...(option ? { variants: { $elemMatch: { id: option.id, stockQuantity: { $gte: requested.quantity } } } } : {}) };
+          const update = { $inc: { stockQuantity: -requested.quantity, ...(option ? { 'variants.$.stockQuantity': -requested.quantity } : {}) } };
+          const updated = await db.collection<ProductDocument>('products').updateOne(query, update, { session });
+          if (updated.modifiedCount !== 1) throw new OrderError(`Not enough stock for ${product.name}. Please update your bag.`, 409);
+        }
+        items.push({ productId: requested.productId, slug: product.slug, name: product.name, quantity: requested.quantity, price: Math.round(price * 100) / 100, imageUrl: product.imageUrl, ...(pair ? { variantId: pair.his.id, pairVariantId: pair.her.id, variantLabel: pair.label } : variant ? { variantId: variant.id, variantLabel: variant.label, size: variant.size } : {}) });
         couponLines.push({productId:requested.productId,category:product.category,price:Math.round(price*100)/100,quantity:requested.quantity,couponEligible:product.couponEligible!==false,onSale:isProductOnSale(product,price)});
       }
       const subtotal = Math.round(items.reduce((sum,item) => sum + item.price * item.quantity, 0) * 100) / 100;
@@ -141,6 +149,8 @@ export async function restoreOrderStock(order: OrderDocument, session: ClientSes
   const db = await getDb();
   for (const item of order.items) {
     if (!item.productId || !ObjectId.isValid(item.productId)) continue;
-    await db.collection('products').updateOne({ _id: new ObjectId(item.productId), ...(item.variantId ? { 'variants.id': item.variantId } : {}) }, { $inc: { stockQuantity: item.quantity, ...(item.variantId ? { 'variants.$.stockQuantity': item.quantity } : {}) } }, { session });
+    for (const variantId of item.pairVariantId ? [item.variantId, item.pairVariantId] : [item.variantId]) {
+      await db.collection('products').updateOne({ _id: new ObjectId(item.productId), ...(variantId ? { 'variants.id': variantId } : {}) }, { $inc: { stockQuantity: item.quantity, ...(variantId ? { 'variants.$.stockQuantity': item.quantity } : {}) } }, { session });
+    }
   }
 }

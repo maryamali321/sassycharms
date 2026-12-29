@@ -558,7 +558,7 @@
 /* ── Trust strip ── */
 .pd-trust {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   border-top: 1px solid rgba(219,196,172,0.55);
   border-bottom: 1px solid rgba(219,196,172,0.55);
   padding: 14px 0;
@@ -967,3 +967,32 @@
  .pd-price-old,.pd-price-save { font-size:13px; }
  .pd-add-btn,.pd-sticky-bar-btn { font-size:14px; min-height:44px; }
 }
+
+/* ── Couple rings: separate His / Her size pickers ───────── */
+.pd-pair { display: grid; gap: 16px; margin: 18px 0; }
+.pd-pair-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pd-pair-group legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 600; color: #4d0e13; }
+.pd-pair-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-pair-option {
+  min-width: 48px; min-height: 44px; padding: 8px 14px;
+  border: 1px solid #cba49f; border-radius: 4px;
+  background: #f8eff1; color: #4d0e13; font: inherit; font-size: 14px; cursor: pointer;
+}
+.pd-pair-option.active { background: #4d0e13; border-color: #4d0e13; color: #fff; }
+.pd-pair-option:disabled { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; }
+.pd-pair-note { margin: 0; font-size: 13px; color: #4d0e13; }
+
+/* Keep line breaks typed in the admin portal. */
+.pd-accordion-body { white-space: pre-line; }
+
+/* ── Lightbox zoom ── */
+.pd-zoom { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; cursor: zoom-in; }
+.pd-zoom.zoomed { cursor: grab; }
+.pd-zoom-layer { position: absolute; inset: 0; will-change: transform; }
+.pd-zoom-controls { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; }
+.pd-zoom-controls button {
+  width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: #fff7fa; color: #4d0e13; font-size: 24px; line-height: 1; cursor: pointer;
+  box-shadow: 0 1px 6px rgba(0,0,0,.4);
+}
+.pd-zoom-controls button:disabled { opacity: .45; cursor: default; }

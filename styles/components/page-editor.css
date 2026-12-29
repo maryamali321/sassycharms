@@ -1,0 +1,7 @@
+.ip-editor-card { display: grid; gap: 14px; margin-bottom: 18px; }
+.ip-editor-style { display: flex; flex-wrap: wrap; gap: 14px; }
+.ip-editor-style > div { flex: 1; min-width: 160px; }
+.ip-editor-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ip-editor-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.ip-editor-preview-title { margin: 28px 0 12px; }
+.ip-editor-preview { border: 1px solid var(--admin-border); border-radius: 16px; overflow: hidden; }

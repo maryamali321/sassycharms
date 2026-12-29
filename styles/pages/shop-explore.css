@@ -32,12 +32,12 @@
 .sc-shop .sc-card-media img { transition:transform .3s ease,opacity .25s ease; }
 .sc-shop .sc-card-media .se-card-secondary { opacity:0; }
 .sc-shop .sc-card-overlay,.sc-shop .sc-card-num { display:none; }
-.sc-shop .sc-card-wish { position:absolute; top:5px; right:5px; min-width:36px; min-height:36px; width:36px; height:36px; padding:0; font-size:29px; background:transparent; border:0; box-shadow:none; color:var(--burgundy); z-index:3; opacity:1; transform:none; }
+.sc-shop .sc-card-wish { position:absolute; top:5px; right:5px; min-width:36px; min-height:36px; width:36px; height:36px; padding:0; font-size:26px; line-height:1; border-radius:50%; background:#fff7fa; border:0; box-shadow:0 1px 6px rgba(45,8,12,.35); color:var(--burgundy); z-index:3; opacity:1; transform:none; }
 .sc-shop .sc-card-wish--active { color:#8d263f; }
 .sc-shop .sc-card-info { padding:9px 6px 0; }
 .sc-shop .sc-card-name { font-family:var(--font-serif); font-size:20px; font-weight:600; line-height:1.08; min-height:42px; margin:0 0 5px; color:var(--burgundy); }
 .sc-shop .sc-card-name a { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.sc-shop .sc-card-price { font-family:var(--font-serif); font-size:19px; font-weight:600; line-height:1.2; margin:0 0 9px; color:var(--burgundy); }
+.sc-shop .sc-card-price { font-family:var(--font-sans); font-size:18px; font-weight:600; line-height:1.2; margin:0 0 9px; color:var(--burgundy); }
 .sc-shop .sc-card-old { font-size:16px; font-weight:500; color:var(--burgundy-soft); }
 .sc-shop .sc-card-add-btn { display:inline-flex; align-self:flex-start; width:auto; max-width:100%; min-height:34px; padding:5px 16px; margin:0; border:1px solid #8a4c5b; border-radius:6px; background:transparent; color:var(--burgundy); font-family:var(--font-serif); font-size:17px; font-weight:500; letter-spacing:0; text-transform:none; box-shadow:none; justify-content:center; gap:5px; }
 .sc-shop .sc-card-add-btn:hover { background:#edd1dc; transform:translateY(-1px); box-shadow:none; }

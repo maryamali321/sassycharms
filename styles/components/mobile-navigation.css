@@ -18,7 +18,7 @@
  .mobile-nav :is(a,button) { min-width:0; min-height:52px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; padding:4px 0; border:0; border-radius:12px; background:transparent; color:var(--burgundy); font:500 12px/1.2 var(--font-sans); text-decoration:none; cursor:pointer; }
  .mobile-nav [aria-current=page] { background:#efd4df80; }
  .mobile-nav :is(a,button):focus-visible,.mobile-more :is(a,button):focus-visible { outline:2px solid var(--burgundy); outline-offset:-2px; }
- .mobile-more[open] { display:block; position:fixed; inset:auto 0 0; margin:0; width:100%; max-width:none; max-height:85dvh; border:0; border-radius:24px 24px 0 0; padding:22px 24px calc(24px + env(safe-area-inset-bottom,0px)); background:var(--page-blush); color:var(--burgundy); }
+ .mobile-more[open] { display:block; position:fixed; inset:auto 0 0; margin:0; width:100%; max-width:none; max-height:85dvh; overflow-y:auto; border:0; border-radius:24px 24px 0 0; padding:22px 24px calc(24px + env(safe-area-inset-bottom,0px)); background:var(--page-blush); color:var(--burgundy); }
  .mobile-more::backdrop { background:#38101b55; }
  .mobile-more-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
  .mobile-more h2 { font:600 29px/1.1 var(--font-serif); margin:0; }

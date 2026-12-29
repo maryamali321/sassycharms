@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import type { Product } from '@/lib/types';
+import type { InfoSection } from '@/lib/product-info-config';
 import { CATEGORIES } from '@/lib/categories';
 import { useCart } from './CartProvider';
+import ZoomImage from './ZoomImage';
 import { isGiftingLocked } from '@/lib/gifting-config';
 import {isProductOnSale,productSalePercent} from '@/lib/product-pricing';
+import {findPair,pairGroups,pairStockCount} from '@/lib/product-variants';
 
 /* ── Category eyebrow labels ─────────────────────────────── */
 const CATEGORY_EDITS: Record<string, string> = {
@@ -20,22 +23,6 @@ const CATEGORY_EDITS: Record<string, string> = {
   'pendants':     'The Pendant Edit',
   'waist-chains': 'The Chain Edit',
 };
-
-/* ── Accordion content ───────────────────────────────────── */
-const ACCORDION_SECTIONS = [
-  {
-    title: 'The little details',
-    body: 'Each piece is inspected before packing to make sure it reaches you looking perfect. If you have any questions about your order, just message us on WhatsApp.',
-  },
-  {
-    title: 'Keep it sparkling',
-    body: 'Store in the pouch provided when not wearing. Avoid contact with water, perfume, and lotions. Remove before swimming or sleeping to keep the finish looking new for longer.',
-  },
-  {
-    title: 'Delivery & payment',
-    body: 'We deliver across Pakistan. Cash on Delivery is available everywhere. After you place your order on WhatsApp, our team will confirm your order and delivery timeline with you directly.',
-  },
-];
 
 /* ── Favourites (localStorage) ───────────────────────────── */
 function useFavourite(productId: string) {
@@ -67,7 +54,7 @@ function useFavourite(productId: string) {
 }
 
 /* ── Component ───────────────────────────────────────────── */
-export default function ProductDetail({ product }: { product: Product }) {
+export default function ProductDetail({ product, infoSections }: { product: Product; infoSections: InfoSection[] }) {
   const { addItem } = useCart();
   const { saved, toggle: toggleFav } = useFavourite(product._id);
 
@@ -76,8 +63,14 @@ export default function ProductDetail({ product }: { product: Product }) {
   const [quantity,     setQuantity]     = useState(1);
   const [variantId,setVariantId]=useState(product.variants?.find(option=>option.stockQuantity>0)?.id || '');
   const selectedVariant=product.variants?.find(option=>option.id===variantId);
-  const onSale=isProductOnSale(product,selectedVariant?.price??product.price);const salePercent=productSalePercent(product,selectedVariant?.price??product.price);const badge=onSale?(salePercent?`${salePercent}% off`:'Sale'):(product.badge==='Sale'?'':product.badge);
-  const availableStock=selectedVariant?.stockQuantity ?? product.stockQuantity;
+  const groups=pairGroups(product);
+  const [hisId,setHisId]=useState(groups?.his.find(option=>option.stockQuantity>0)?.id || '');
+  const [herId,setHerId]=useState(groups?.her.find(option=>option.stockQuantity>0)?.id || '');
+  const pair=findPair(product,hisId,herId);
+  const price=pair?.price??(groups?product.price:selectedVariant?.price??product.price);
+  const onSale=isProductOnSale(product,price);const salePercent=productSalePercent(product,price);const badge=onSale?(salePercent?`${salePercent}% off`:'Sale'):(product.badge==='Sale'?'':product.badge);
+  const availableStock=groups?pair?.stock??0:selectedVariant?.stockQuantity ?? product.stockQuantity;
+  const stockCount=groups?pairStockCount(groups):product.stockQuantity;
   const [added,        setAdded]        = useState(false);
   const [openSection,  setOpenSection]  = useState<number | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -86,8 +79,9 @@ export default function ProductDetail({ product }: { product: Product }) {
   const actionsRef = useRef<HTMLDivElement>(null);
 
   const comingSoon=isGiftingLocked(product);
-  const outOfStock = product.stockQuantity <= 0 || (Boolean(product.variants?.length) && (!selectedVariant || selectedVariant.stockQuantity<=0));
-  const lowStock   = !comingSoon && !outOfStock && product.stockQuantity <= 5;
+  const outOfStock = stockCount <= 0 || (!groups && Boolean(product.variants?.length) && (!selectedVariant || selectedVariant.stockQuantity<=0));
+  const sizeShort  = Boolean(groups) && availableStock<=0;
+  const lowStock   = !comingSoon && !outOfStock && stockCount <= 5;
 
   const activeImage    = images[activeIdx];
   const categoryLabel  = CATEGORIES.find(c => c.value === product.category)?.label ?? product.category;
@@ -114,8 +108,9 @@ export default function ProductDetail({ product }: { product: Product }) {
   }, [outOfStock]);
 
   function handleAddToBag() {
-    if (outOfStock || comingSoon || added) return;
-    addItem(product, quantity, variantId || undefined);
+    if (outOfStock || sizeShort || comingSoon || added) return;
+    if (pair) addItem(product, quantity, pair.his.id, pair.her.id);
+    else addItem(product, quantity, variantId || undefined);
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   }
@@ -157,7 +152,7 @@ export default function ProductDetail({ product }: { product: Product }) {
 
           {lowStock && (
             <span className="pd-gallery-scarcity">
-              Only {product.stockQuantity} left
+              Only {stockCount} left
             </span>
           )}
 
@@ -228,7 +223,7 @@ export default function ProductDetail({ product }: { product: Product }) {
 
         {/* Price */}
         <div className="pd-price-row">
-          <span className="pd-price">Rs. {(selectedVariant?.price ?? product.price).toLocaleString()}</span>
+          <span className="pd-price">Rs. {price.toLocaleString()}</span>
           {onSale ? (
             <>
               <span className="pd-price-old">Rs. {Number(product.oldPrice).toLocaleString()}</span>
@@ -251,12 +246,37 @@ export default function ProductDetail({ product }: { product: Product }) {
             {comingSoon?'Coming Soon':outOfStock
               ? 'Out of stock'
               : lowStock
-                ? `Only ${product.stockQuantity} left`
+                ? `Only ${stockCount} left`
                 : 'In stock'}
           </span>
         </div>
 
-        {Boolean(product.variants?.length) && <label style={{display:'grid',gap:8,margin:'18px 0',fontWeight:600,fontSize:14}}>Size / option<select aria-label="Size or variant" value={variantId} onChange={event=>{setVariantId(event.target.value);setQuantity(1);}} style={{padding:12,borderRadius:10,border:'1px solid #cba49f',background:'#f8eff1',color:'#4d0e13',font:'inherit'}}>{product.variants!.map(option=><option value={option.id} key={option.id} disabled={option.stockQuantity<=0}>{option.label}{option.size?` · ${option.size}`:''}{option.stockQuantity<=0?' — sold out':''}</option>)}</select></label>}
+        {groups && (
+          <div className="pd-pair">
+            {([['His size', groups.his, hisId, setHisId], ['Her size', groups.her, herId, setHerId]] as const).map(([title, options, chosen, choose]) => (
+              <fieldset className="pd-pair-group" key={title}>
+                <legend>{title}</legend>
+                <div className="pd-pair-options">
+                  {options.map(option => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`pd-pair-option${option.id === chosen ? ' active' : ''}`}
+                      onClick={() => { choose(option.id); setQuantity(1); }}
+                      disabled={option.stockQuantity <= 0}
+                      aria-pressed={option.id === chosen}
+                      aria-label={`${title} ${option.size || option.label}${option.stockQuantity <= 0 ? ', sold out' : ''}`}
+                    >
+                      {option.size || option.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            <p className="pd-pair-note">{sizeShort ? 'Not enough stock for this size combination. Please choose another size.' : 'Price is for the pair: one ring for him and one for her.'}</p>
+          </div>
+        )}
+        {!groups && Boolean(product.variants?.length) && <label style={{display:'grid',gap:8,margin:'18px 0',fontWeight:600,fontSize:14}}>Size / option<select aria-label="Size or variant" value={variantId} onChange={event=>{setVariantId(event.target.value);setQuantity(1);}} style={{padding:12,borderRadius:10,border:'1px solid #cba49f',background:'#f8eff1',color:'#4d0e13',font:'inherit'}}>{product.variants!.map(option=><option value={option.id} key={option.id} disabled={option.stockQuantity<=0}>{option.label}{option.size?` · ${option.size}`:''}{option.stockQuantity<=0?' — sold out':''}</option>)}</select></label>}
         {/* Quantity + Add to Bag */}
         {comingSoon&&<p className="pd-stock">Gifting Studio — Coming Soon. Purchasing is not available yet.</p>}
         {!outOfStock && !comingSoon ? (
@@ -287,7 +307,7 @@ export default function ProductDetail({ product }: { product: Product }) {
               type="button"
               className={`pd-add-btn${added ? ' added' : ''}`}
               onClick={handleAddToBag}
-              disabled={added}
+              disabled={added || sizeShort}
             >
               {added ? (
                 '✓ Added to Bag'
@@ -328,21 +348,14 @@ export default function ProductDetail({ product }: { product: Product }) {
               <circle cx="5.5" cy="18.5" r="2.5"/>
               <circle cx="18.5" cy="18.5" r="2.5"/>
             </svg>
-            <span className="pd-trust-label">Delivery<br/>in Pakistan</span>
-          </div>
-          <div className="pd-trust-item">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <rect x="2" y="6" width="20" height="12" rx="2"/>
-              <path d="M2 10h20"/>
-            </svg>
-            <span className="pd-trust-label">Cash on<br/>delivery*</span>
+            <span className="pd-trust-label">Delivery in<br/>Lahore only</span>
           </div>
         </div>
 
         {/* Accordions */}
         <div className="pd-accordion">
-          {ACCORDION_SECTIONS.map((section, index) => (
-            <div className="pd-accordion-item" key={section.title}>
+          {infoSections.filter(section => section.title).map((section, index) => (
+            <div className="pd-accordion-item" key={index}>
               <button
                 type="button"
                 className="pd-accordion-trigger"
@@ -386,13 +399,7 @@ export default function ProductDetail({ product }: { product: Product }) {
             className="pd-lightbox-img-wrap"
             onClick={e => e.stopPropagation()}
           >
-            <Image
-              src={activeImage}
-              alt={product.name}
-              fill
-              sizes="90vw"
-              style={{ objectFit: 'contain' }}
-            />
+            <ZoomImage key={activeImage} src={activeImage} alt={product.name} />
           </div>
 
           {/* Navigate between images in lightbox */}
@@ -418,12 +425,13 @@ export default function ProductDetail({ product }: { product: Product }) {
         <div className={`pd-sticky-bar${showSticky ? '' : ' hidden'}`} aria-hidden={!showSticky}>
           <div className="pd-sticky-bar-info">
             <span className="pd-sticky-bar-name">{product.name}</span>
-            <span className="pd-sticky-bar-price">Rs. {product.price.toLocaleString()}</span>
+            <span className="pd-sticky-bar-price">Rs. {price.toLocaleString()}</span>
           </div>
           <button
             type="button"
             className="pd-sticky-bar-btn"
             onClick={handleAddToBag}
+            disabled={sizeShort}
           >
             {added ? '✓ Added' : 'Add to Bag'}
           </button>

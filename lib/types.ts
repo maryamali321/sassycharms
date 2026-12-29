@@ -40,6 +40,7 @@ export type CartItem = {
   imageUrl: string;
   quantity: number;
   variantId?: string;
+  pairVariantId?: string;
   variantLabel?: string;
   size?: string;
 };
@@ -55,6 +56,7 @@ export type OrderItem = {
   quantity: number;
   imageUrl: string;
   variantId?: string;
+  pairVariantId?: string;
   variantLabel?: string;
   size?: string;
 };

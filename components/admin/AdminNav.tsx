@@ -11,6 +11,8 @@ const LINKS = [
   { href: '/studio-access-x7p9', label: 'Dashboard', icon: IconDashboard },
   { href: '/studio-access-x7p9/products', label: 'Products', icon: IconBox },
   { href:'/studio-access-x7p9/gifting',label:'Gifting Studio',icon:IconBox },
+  { href: '/studio-access-x7p9/product-info', label: 'Product Info', icon: IconBox },
+  { href: '/studio-access-x7p9/pages', label: 'Pages', icon: IconReceipt },
   { href: '/studio-access-x7p9/coupons', label: 'Coupons', icon: IconTag },
   { href: '/studio-access-x7p9/orders', label: 'Orders', icon: IconReceipt },
   { href:'/studio-access-x7p9/reviews',label:'Reviews',icon:IconReceipt },

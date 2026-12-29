@@ -24,6 +24,9 @@ export default function MobileNavigation(){
    <div className="mobile-more-heading"><h2 id="mobile-more-title">A little more Sassy.</h2><button type="button" aria-label="Close more menu" onClick={()=>sheet.current?.close()}>×</button></div>
    <Link href="/about" onClick={()=>sheet.current?.close()}>Our story <span aria-hidden="true">↗</span></Link>
    <Link href="/contact" onClick={()=>sheet.current?.close()}>Contact us <span aria-hidden="true">↗</span></Link>
+   <Link href="/faqs" onClick={()=>sheet.current?.close()}>FAQs <span aria-hidden="true">↗</span></Link>
+   <Link href="/privacy-policy" onClick={()=>sheet.current?.close()}>Privacy Policy <span aria-hidden="true">↗</span></Link>
+   <Link href="/terms" onClick={()=>sheet.current?.close()}>Terms &amp; Conditions <span aria-hidden="true">↗</span></Link>
    <a href={BUSINESS.whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={()=>sheet.current?.close()}>Chat on WhatsApp <span aria-hidden="true">↗</span></a>
   </dialog>
  </>;

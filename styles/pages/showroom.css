@@ -386,7 +386,8 @@
   z-index: 40;
   pointer-events: auto;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   /* gradient fade upward — height controlled by padding-top */
   background: linear-gradient(to top, rgba(238,228,218,0.96) 0%, rgba(238,228,218,0) 100%);
   padding: 20px 20px 0; /* tighter — reduce gradient height */
@@ -397,8 +398,15 @@
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 20px;
+  max-width: 100%;
+  padding-bottom: 4px;
 }
+
+.sr-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding-bottom: 8px; font: 400 12px var(--font-sans); }
+.sr-legal a { color: var(--burgundy); text-decoration: none; }
+.sr-legal a:hover { text-decoration: underline; }
+/* Phones reach these through the "More" menu. */
+@media (max-width: 767px) { .sr-legal { display: none; } .sr-category-track { padding-bottom: 20px; } }
 
 .sr-category-track::-webkit-scrollbar { display: none; }
 

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { isGiftingLocked } from '@/lib/gifting-config';
+import { findPair, pairGroups } from '@/lib/product-variants';
 
 const STORAGE_KEY = 'saasycharms-cart';
 
@@ -14,13 +15,13 @@ type CartContextValue = {
   subtotal: number;
   total: number;
   appliedCoupon: AppliedCoupon | null;
-  addItem: (product: Product, quantity?: number, variantId?: string) => void;
+  addItem: (product: Product, quantity?: number, variantId?: string, pairVariantId?: string) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   applyCoupon: (coupon: AppliedCoupon) => void;
   clearCoupon: () => void;
-  refreshPrices:(prices:{productId:string;variantId?:string;price:number}[])=>void;
+  refreshPrices:(prices:{productId:string;variantId?:string;pairVariantId?:string;price:number}[])=>void;
 };
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -54,11 +55,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, hydrated]);
 
-  function addItem(product: Product, quantity = 1, variantId?: string) {
+  function addItem(product: Product, quantity = 1, variantId?: string, pairVariantId?: string) {
     if(isGiftingLocked(product)|| !/^[a-f\d]{24}$/i.test(product._id) || product.stockQuantity<=0 || !Number.isInteger(quantity) || quantity<1)return;
     const variant=product.variants?.find(option=>option.id===variantId);
     if(product.variants?.length && (!variant || variant.stockQuantity<=0)) return;
-    const lineId=variant?`${product._id}:${variant.id}`:product._id;
+    const pair=findPair(product,variantId,pairVariantId);
+    if(pairGroups(product) && (!pair || pair.stock<=0)) return;
+    const lineId=pair?`${product._id}:${pair.his.id}:${pair.her.id}`:variant?`${product._id}:${variant.id}`:product._id;
     setAppliedCoupon(null);
     setItems((current) => {
       const existing = current.find((item) => (item.lineId || item.productId) === lineId);
@@ -74,8 +77,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           lineId,
           slug: product.slug,
           name: product.name,
-          price: variant?.price ?? product.price,
-          ...(variant ? {variantId:variant.id,variantLabel:variant.label,size:variant.size}:{}),
+          price: pair?.price ?? variant?.price ?? product.price,
+          ...(pair ? {variantId:pair.his.id,pairVariantId:pair.her.id,variantLabel:pair.label} : variant ? {variantId:variant.id,variantLabel:variant.label,size:variant.size}:{}),
           imageUrl: product.imageUrl,
           quantity,
         },
@@ -125,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         clearCart,
         applyCoupon: setAppliedCoupon,
         clearCoupon: () => setAppliedCoupon(null),
-        refreshPrices:(prices)=>{setAppliedCoupon(null);setItems(current=>{let changed=false;const updated=current.map(item=>{const quoted=prices.find(price=>price.productId===item.productId&&(price.variantId||'')===(item.variantId||''));if(quoted&&Number.isFinite(quoted.price)&&quoted.price>=0&&quoted.price!==item.price){changed=true;return {...item,price:quoted.price};}return item;});return changed?updated:current;});},
+        refreshPrices:(prices)=>{setAppliedCoupon(null);setItems(current=>{let changed=false;const updated=current.map(item=>{const quoted=prices.find(price=>price.productId===item.productId&&(price.variantId||'')===(item.variantId||'')&&(price.pairVariantId||'')===(item.pairVariantId||''));if(quoted&&Number.isFinite(quoted.price)&&quoted.price>=0&&quoted.price!==item.price){changed=true;return {...item,price:quoted.price};}return item;});return changed?updated:current;});},
       }}
     >
       {children}

@@ -32,7 +32,7 @@ export default function CartView() {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code,items:items.map(item=>({productId:item.productId,quantity:item.quantity,...(item.variantId?{variantId:item.variantId}:{})})) }),
+        body: JSON.stringify({ code,items:items.map(item=>({productId:item.productId,quantity:item.quantity,...(item.variantId?{variantId:item.variantId}:{}),...(item.pairVariantId?{pairVariantId:item.pairVariantId}:{})})) }),
         signal:controller.signal,
       });
       const data = await res.json();

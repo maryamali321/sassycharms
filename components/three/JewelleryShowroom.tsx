@@ -667,6 +667,12 @@ function CategorySelector({
           </button>
         ))}
       </div>
+      {/* The homepage has no footer, so its policy links live under the category bar. */}
+      <div className="sr-legal">
+        <Link href="/faqs">FAQs</Link>
+        <Link href="/privacy-policy">Privacy Policy</Link>
+        <Link href="/terms">Terms &amp; Conditions</Link>
+      </div>
     </nav>
   );
 }
