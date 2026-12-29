@@ -12,3 +12,9 @@ body { padding-top:var(--announcement-height,0px); }
 :root .sr-root,:root .sr-info-panel { top:var(--announcement-height,0px); }
 :root .sr-counter { margin-top:var(--announcement-height,0px); }
 @media(max-width:767px) { .announcement-bar { gap:3px 8px; padding:4px 10px; font-size:12px; } .announcement-code { min-height:32px; font-size:12px; } .announcement-expiry { font-size:11px; } }
+/* Stronger contrast so the offer is easy to read over any page. */
+.announcement-bar { background:var(--burgundy); color:#fff5f8; font-size:15px; font-weight:600; border-bottom:0; box-shadow:0 2px 8px rgba(45,8,12,.25); }
+.announcement-code { background:#fff5f8; color:var(--burgundy); border:1px dashed var(--burgundy); font-size:14px; font-weight:700; letter-spacing:.06em; }
+.announcement-code:focus-visible { outline-color:#fff5f8; }
+.announcement-expiry { font-size:13px; font-weight:500; }
+@media(max-width:767px) { .announcement-bar { font-size:13px; } .announcement-code { font-size:13px; } .announcement-expiry { font-size:12px; } }

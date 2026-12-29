@@ -8,6 +8,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Float, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 import Link from 'next/link';
+import Image from 'next/image';
+import ProductFrame from './ProductFrame';
+import { SHOWROOM_OVERRIDES, SHOWROOM_PLACEHOLDERS, type ShowroomProduct } from '@/lib/showroom';
 import { useCart } from '@/components/CartProvider';
 import GiftingUnboxing from '@/components/GiftingUnboxing';
 import TrackOrderNavLink from '@/components/TrackOrderNavLink';
@@ -367,6 +370,7 @@ function JewelleryShape({ id, gold, gem }: { id: CatId } & MatProps) {
 /* ─────────────────────── SCENE ITEM ─────────────────────────────────── */
 
 function SceneItem({
+  product,
   index,
   selectedIndex,
   hoveredIndex,
@@ -376,6 +380,7 @@ function SceneItem({
   onHover,
   wasDraggingRef,
 }: {
+  product?: ShowroomProduct;
   index: number;
   selectedIndex: number;
   hoveredIndex: number | null;
@@ -390,6 +395,7 @@ function SceneItem({
   const posRef   = useRef<THREE.Group>(null!);
   const shapeRef = useRef<THREE.Group>(null!);
   const clickPulse  = useRef(0);
+  const photo = useRef<THREE.MeshBasicMaterial>(null);
   const opacityAnim = useRef(1);
 
   const gold = useMemo(
@@ -466,13 +472,16 @@ function SceneItem({
 
     const sh = shapeRef.current;
     sh.scale.setScalar(sh.scale.x + (targetScale - sh.scale.x) * lerpSpeed);
-    sh.rotation.y += isActive ? (focusMode ? 0.003 : 0.007) : 0.0012;
+    // Photos sway gently (a full spin would show their back); models keep spinning.
+    if (photo.current) sh.rotation.y = Math.sin(performance.now() / 1600 + index) * (isActive ? 0.3 : 0.14);
+    else sh.rotation.y += isActive ? (focusMode ? 0.003 : 0.007) : 0.0012;
 
     // Opacity dim
     const targetOpacity = shouldDim ? 0.28 : 1.0;
     opacityAnim.current += (targetOpacity - opacityAnim.current) * 0.1;
     gold.opacity = opacityAnim.current;
     gem.opacity  = opacityAnim.current * 0.82;
+    if (photo.current) photo.current.opacity = opacityAnim.current;
   });
 
   const cat = CATS[index];
@@ -493,7 +502,9 @@ function SceneItem({
       {/* Shape group — scaled and rotated; platform is NOT inside here */}
       <group ref={shapeRef}>
         <Float speed={1.2} floatIntensity={isActive ? 0.28 : 0.1} rotationIntensity={0}>
-          <JewelleryShape id={cat.id} gold={gold} gem={gem} />
+          {product
+            ? <ProductFrame product={product} photo={photo} fallback={<JewelleryShape id={cat.id} gold={gold} gem={gem} />} />
+            : <JewelleryShape id={cat.id} gold={gold} gem={gem} />}
         </Float>
       </group>
 
@@ -542,6 +553,7 @@ function CameraRig({
 /* ─────────────────────── THE SCENE ─────────────────────────────────── */
 
 function ShowroomScene({
+  products,
   selectedIndex,
   hoveredIndex,
   focusMode,
@@ -550,6 +562,7 @@ function ShowroomScene({
   onHover,
   wasDraggingRef,
 }: {
+  products: ShowroomProduct[];
   selectedIndex: number;
   hoveredIndex: number | null;
   focusMode: boolean;
@@ -579,13 +592,15 @@ function ShowroomScene({
       {/* ── Ground plane ── */}
       <mesh position={[0, -1.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[60, 20]} />
-        <meshStandardMaterial color="#EBD3DA" metalness={0} roughness={0.9} />
+        {/* Unlit, so the warm lights cannot wash the floor out to white. */}
+        <meshBasicMaterial color="#EBD3DA" toneMapped={false} />
       </mesh>
 
       {/* ── All items ── */}
       {CATS.map((cat, i) => cat.id==='gifting-studio'?null:(
         <SceneItem
           key={i}
+          product={SHOWROOM_OVERRIDES[cat.id] ?? products.find(product => product.category === cat.id) ?? SHOWROOM_PLACEHOLDERS[cat.id]}
           index={i}
           selectedIndex={selectedIndex}
           hoveredIndex={hoveredIndex}
@@ -605,11 +620,13 @@ function ShowroomScene({
 /* ─────────────────────── INFO PANEL ─────────────────────────────────── */
 
 function InfoPanel({
+  products,
   cat,
   visible,
   onClose,
   giftingAvailable=false,
 }: {
+  products: ShowroomProduct[];
   cat: (typeof CATS)[number];
   visible: boolean;
   onClose: () => void;
@@ -625,6 +642,19 @@ function InfoPanel({
         <h2 className="sr-info-name">{cat.id==='gifting-studio'?'Made just for you.':cat.name}</h2>
         <div className="sr-info-rule" />
         <p className="sr-info-desc">{cat.description}</p>
+        {cat.id!=='gifting-studio'&&products.length>0&&(
+          <ul className="sr-picks">
+            {products.slice(0,6).map(product=>(
+              <li key={product.id}>
+                <Link href={`/shop/${product.slug}`} className={`sr-pick${product.soldOut?' sr-pick--sold':''}`}>
+                  <span className="sr-pick-photo"><Image src={product.image} alt="" fill sizes="110px" /></span>
+                  <span className="sr-pick-name">{product.name}</span>
+                  <span className="sr-pick-price">{product.soldOut?'Sold out':`Rs. ${product.price.toLocaleString()}`}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="sr-info-actions">
           <Link href={`/shop?category=${cat.id}`} className="sr-btn-primary">
             <span>Explore Collection</span>
@@ -651,7 +681,8 @@ function CategorySelector({
   onSelect: (i: number) => void;
 }) {
   const track=useRef<HTMLDivElement>(null);
-  useEffect(()=>{if(CATS[selectedIndex].id!=='gifting-studio' || !track.current)return;const show=()=>track.current?.querySelector('.sr-category-btn--active')?.scrollIntoView({block:'nearest',inline:'end',behavior:'instant'});show();const observer=new ResizeObserver(show);observer.observe(track.current);return()=>observer.disconnect();},[selectedIndex]);
+  // Keep the selected name in view on narrow screens, without moving the page itself.
+  useEffect(()=>{const bar=track.current;if(!bar)return;const show=()=>{const active=bar.querySelector<HTMLElement>('.sr-category-btn--active');if(!active)return;const box=bar.getBoundingClientRect(),item=active.getBoundingClientRect();bar.scrollLeft+=item.left+item.width/2-(box.left+box.width/2);};show();const observer=new ResizeObserver(show);observer.observe(bar);return()=>observer.disconnect();},[selectedIndex]);
   return (
     <nav className="sr-category-nav" aria-label="Jewellery collections">
       <div className="sr-category-track" ref={track}>
@@ -667,26 +698,7 @@ function CategorySelector({
           </button>
         ))}
       </div>
-      {/* The homepage has no footer, so its policy links live under the category bar. */}
-      <div className="sr-legal">
-        <Link href="/faqs">FAQs</Link>
-        <Link href="/privacy-policy">Privacy Policy</Link>
-        <Link href="/terms">Terms &amp; Conditions</Link>
-      </div>
     </nav>
-  );
-}
-
-/* ─────────────────────── DRAG HINT ─────────────────────────────────── */
-
-function DragHint({ visible }: { visible: boolean }) {
-  return (
-    <div className={`sr-drag-hint ${visible ? '' : 'sr-drag-hint--hidden'}`} aria-hidden="true">
-      <svg width="40" height="16" viewBox="0 0 40 16" fill="none">
-        <path d="M4 8h32M28 3l9 5-9 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-      <span>Drag to explore</span>
-    </div>
   );
 }
 
@@ -787,7 +799,7 @@ function HangingTagline({ visible }: { visible: boolean }) {
 
 /* ─────────────────────── MAIN EXPORT ───────────────────────────────── */
 
-export default function JewelleryShowroom() {
+export default function JewelleryShowroom({ products }: { products: ShowroomProduct[] }) {
   const [selectedIndex, setSelectedIndex] = useState(initialCategoryIndex);
   const [sceneMounted,setSceneMounted]=useState(()=>initialCategoryIndex()!==N-1);
   const [focusMode, setFocusMode] = useState(false);
@@ -797,6 +809,8 @@ export default function JewelleryShowroom() {
   const pointerStartX = useRef<number>(0);
   const accumulatedDrag = useRef<number>(0);
   const dragActive = useRef<boolean>(false);
+  const pointerStartY = useRef<number>(0);
+  const swipeThreshold = useRef<number>(55);
   const { count } = useCart();
   const [giftingSettings,setGiftingSettings]=useState<GiftingSettings>(GIFTING_DEFAULTS);
   const isGifting=CATS[selectedIndex].id==='gifting-studio';
@@ -839,7 +853,7 @@ export default function JewelleryShowroom() {
       if (!dragActive.current) return;
       dragActive.current = false;
       const pxDelta = accumulatedDrag.current;
-      if (Math.abs(pxDelta) > 55) {
+      if (Math.abs(pxDelta) > swipeThreshold.current) {
         const dir = pxDelta < 0 ? 1 : -1;
         setSelectedIndex((p) => Math.max(0, Math.min(N - 1, p + dir)));
         setFocusMode(false);
@@ -852,18 +866,32 @@ export default function JewelleryShowroom() {
     function onTouchMove(e: TouchEvent) {
       if (!dragActive.current) return;
       const delta = e.touches[0].clientX - pointerStartX.current;
+      // Mostly vertical means the visitor is scrolling to the footer, not browsing.
+      if (!wasDraggingRef.current && Math.abs(e.touches[0].clientY - pointerStartY.current) > Math.abs(delta)) {
+        if (Math.abs(e.touches[0].clientY - pointerStartY.current) > 8) onTouchCancel();
+        return;
+      }
       if (Math.abs(delta) > 8) wasDraggingRef.current = true;
       accumulatedDrag.current = delta;
       dragOffsetRef.current = delta / DRAG_PX_PER_WORLD;
     }
 
+    // The browser takes over for scrolling: forget the swipe instead of leaving items half-dragged.
+    function onTouchCancel() {
+      dragActive.current = false;
+      dragOffsetRef.current = 0;
+      accumulatedDrag.current = 0;
+    }
+
     window.addEventListener('keydown', onKey);
+    window.addEventListener('touchcancel', onTouchCancel);
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('touchend', onMouseUp);
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('touchcancel', onTouchCancel);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('touchmove', onTouchMove);
@@ -875,6 +903,11 @@ export default function JewelleryShowroom() {
   const onPointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
     const tag = (e.target as HTMLElement).tagName;
     if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT') return;
+    // The category bar and the open panel scroll on their own.
+    if ((e.target as HTMLElement).closest('.sr-category-nav, .sr-info-panel')) return;
+    pointerStartY.current = e.clientY;
+    // A thumb swipe is shorter than a mouse drag.
+    swipeThreshold.current = e.pointerType === 'touch' ? 32 : 55;
     pointerStartX.current = e.clientX;
     accumulatedDrag.current = 0;
     dragActive.current = true;
@@ -957,9 +990,10 @@ export default function JewelleryShowroom() {
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         dpr={[1, 1.5]}
         className="sr-canvas"
-        style={{ touchAction: 'none',visibility:isGifting?'hidden':'visible' }}
+        style={{ touchAction: 'pan-y',visibility:isGifting?'hidden':'visible' }}
       >
         <ShowroomScene
+          products={products}
           selectedIndex={selectedIndex}
           hoveredIndex={hoveredIndex}
           focusMode={focusMode}
@@ -1012,13 +1046,11 @@ export default function JewelleryShowroom() {
       )}
 
       {/* ── Info panel (focus mode) ── */}
-      <InfoPanel cat={cat} visible={focusMode} onClose={handleBack} giftingAvailable={giftingSettings.availability==='available'} />
+      <InfoPanel products={products.filter(product=>product.category===cat.id)} cat={cat} visible={focusMode} onClose={handleBack} giftingAvailable={giftingSettings.availability==='available'} />
 
       {/* ── Category selector ── */}
       <CategorySelector selectedIndex={selectedIndex} onSelect={(i) => { setSelectedIndex(i); setFocusMode(false); }} />
 
-      {/* ── Drag hint ── */}
-      <DragHint visible={!focusMode} />
     </div>
   );
 }

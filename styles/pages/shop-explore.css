@@ -119,3 +119,8 @@
  .se-filter-close { width:40px; height:40px; }
  .se-filter-apply { flex:1; }
 }
+
+/* Sold out: faded photo with a line cut across it. */
+.sc-shop .sc-card--sold .sc-card-media img { filter: grayscale(0.8); opacity: 0.65; }
+.sc-shop .sc-card--sold .sc-card-media::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--burgundy) 50%, transparent calc(50% + 2px)); }
+.sc-shop .sc-card--sold .sc-card-price { text-decoration: line-through; }

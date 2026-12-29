@@ -2,34 +2,39 @@ import type { Order } from './types';
 
 const rupees = (value: number) => `Rs. ${value.toLocaleString('en-PK')}`;
 
-/** Items and totals in WhatsApp formatting (*bold*), shared by both directions of the chat. */
+/* Only basic symbols: four-byte emoji can arrive as "?" boxes through WhatsApp links. */
+const LINE = '━━━━━━━━━━━━━━';
+
+/** Items, totals and address in WhatsApp formatting (*bold*, _italic_), shared by both directions. */
 function summary(order: Order): string[] {
-  const items = order.items.flatMap((item, index) => {
+  const items = order.items.flatMap(item => {
     const option = [item.variantLabel, item.size].filter(Boolean).join(' · ');
     return [
-      `${index + 1}. *${item.name}*`,
-      ...(option ? [`    Size / option: ${option}`] : []),
-      `    Qty: ${item.quantity}  |  ${rupees(item.price * item.quantity)}`,
+      `• *${item.name}*  × ${item.quantity}  —  ${rupees(item.price * item.quantity)}`,
+      ...(option ? [`   _${option}_`] : []),
     ];
   });
   const delivery = order.deliveryCharge;
   return [
-    '*ORDER DETAILS*', ...items, '',
-    `Subtotal: ${rupees(order.subtotal)}`,
-    ...(order.discountAmount ? [`Discount: - ${rupees(order.discountAmount)}`] : []),
-    `Delivery: ${delivery == null ? 'To be confirmed' : rupees(delivery)}`,
-    `*${delivery == null ? 'Total (excluding delivery)' : 'Total'}: ${rupees(order.total)}*`, '',
-    '*DELIVERY ADDRESS*', order.customerName, order.phone, `${order.address}, ${order.area}, ${order.city}`,
+    LINE, '*YOUR ITEMS*', ...items,
+    LINE,
+    `Subtotal:  ${rupees(order.subtotal)}`,
+    ...(order.discountAmount ? [`Discount:  - ${rupees(order.discountAmount)}`] : []),
+    `Delivery:  ${delivery == null ? 'To be confirmed' : rupees(delivery)}`,
+    `*TOTAL:  ${rupees(order.total)}*${delivery == null ? '  _(+ delivery)_' : ''}`,
+    'Payment:  Cash on Delivery',
+    LINE, '*DELIVER TO*', order.customerName, order.phone, [order.address, order.area, order.city].filter(Boolean).join(', '),
+    LINE,
   ];
 }
 
 /** The customer's message to the store after checkout. */
 export function orderToStoreMessage(order: Order): string {
   return [
-    'Hello Sassy Charms,', '', 'I have placed an order on your website.', '',
-    `*Order ID:* ${order.orderNumber}`, '',
+    '✨ *SASSY CHARMS — NEW ORDER* ✨', '',
+    `Order ID: *${order.orderNumber}*`,
     ...summary(order), '',
-    'Kindly confirm my order and delivery time. Thank you.',
+    'Hi! Please confirm my order and delivery time. Thank you ♡',
   ].join('\n');
 }
 
@@ -37,12 +42,13 @@ export function orderToStoreMessage(order: Order): string {
 export function orderToCustomerMessage(order: Order): string {
   const pending = order.status === 'pending';
   return [
-    `Dear ${order.customerName},`, '',
-    pending ? 'Thank you for shopping with *Sassy Charms*. We have received your order.' : 'This is an update about your *Sassy Charms* order.', '',
-    `*Order ID:* ${order.orderNumber}`,
-    ...(pending ? [] : [`*Status:* ${order.status.charAt(0).toUpperCase()}${order.status.slice(1)}`]), '',
+    '✨ *SASSY CHARMS* ✨', '',
+    `Dear ${order.customerName},`,
+    pending ? 'Thank you for your order! Here are your details.' : 'Here is an update about your order.', '',
+    `Order ID: *${order.orderNumber}*`,
+    ...(pending ? [] : [`Status: *${order.status.charAt(0).toUpperCase()}${order.status.slice(1)}*`]),
     ...summary(order), '',
-    pending ? 'Please reply *CONFIRM* to confirm your order, or let us know if anything needs to be changed.' : 'If you have any questions, simply reply to this message.', '',
-    'Warm regards,', 'Team Sassy Charms',
+    pending ? 'Please reply *CONFIRM* to confirm your order, or tell us what to change.' : 'Any questions? Just reply to this message.', '',
+    'With love,', '*Team Sassy Charms* ♡',
   ].join('\n');
 }

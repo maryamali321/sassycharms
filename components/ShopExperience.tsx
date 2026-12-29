@@ -219,7 +219,7 @@ function ScCard({
   }
 
   return (
-    <article className="sc-card" data-product-id={product._id}>
+    <article className={`sc-card${product.stockQuantity<=0?' sc-card--sold':''}`} data-product-id={product._id}>
       {/* ── Image ── */}
       <div className="sc-card-media" style={{background:bg}}><Link href={`/shop/${product.slug}`} className="se-image-link" aria-label={product.name}>
 

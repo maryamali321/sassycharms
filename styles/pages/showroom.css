@@ -399,14 +399,9 @@
   overflow-x: auto;
   scrollbar-width: none;
   max-width: 100%;
-  padding-bottom: 4px;
+  padding-bottom: 20px;
 }
 
-.sr-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding-bottom: 8px; font: 400 12px var(--font-sans); }
-.sr-legal a { color: var(--burgundy); text-decoration: none; }
-.sr-legal a:hover { text-decoration: underline; }
-/* Phones reach these through the "More" menu. */
-@media (max-width: 767px) { .sr-legal { display: none; } .sr-category-track { padding-bottom: 20px; } }
 
 .sr-category-track::-webkit-scrollbar { display: none; }
 
@@ -816,8 +811,31 @@
  .sr-info-desc { font-size:15px; }
 }
 
-/* Keep the drag hint and Discover button clear of the taller bottom bar. */
-@media (min-width: 768px) {
-  .sr-root .sr-drag-hint, .sr-drag-hint { bottom: 86px; }
-  .sr-center-label { bottom: clamp(118px, 15vh, 165px); }
+
+/* ── Real products in the collection panel ── */
+.sr-picks { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sr-pick { display: grid; gap: 3px; color: var(--burgundy); text-decoration: none; font: 400 12px/1.3 var(--font-sans); }
+.sr-pick-photo { position: relative; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; }
+.sr-pick-photo img { object-fit: cover; }
+.sr-pick-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sr-pick-price { font-weight: 600; }
+.sr-pick--sold .sr-pick-photo img { filter: grayscale(0.8); opacity: 0.65; }
+.sr-pick--sold .sr-pick-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--burgundy) 50%, transparent calc(50% + 1.5px)); }
+.sr-pick--sold .sr-pick-name { text-decoration: line-through; }
+
+/* The product list can be taller than the screen. */
+.sr-info-inner { overflow-y: auto; }
+
+/* ── Showroom is the first screen; the site footer scrolls up beneath it ──
+   The transform makes the showroom's fixed controls belong to it, so they scroll away together. */
+:root .sr-root { position: relative; inset: auto; transform: translate(0); height: calc(100vh - var(--announcement-height, 0px)); height: calc(100dvh - var(--announcement-height, 0px)); min-height: 560px; touch-action: pan-y; }
+:root .sr-root .sr-nav { top: 0; }
+:root .sr-root .sr-info-panel { top: 0; bottom: 0; }
+:root .sr-root .sr-counter { margin-top: 0; }
+@media (max-width: 767px) {
+  :root .sr-root { height: calc(100dvh - var(--announcement-height, 0px) - var(--mobile-nav-height)); min-height: 520px; }
+  :root .sr-root .sr-category-nav { bottom: 0; }
+  :root .sr-root .sr-center-label { bottom: clamp(90px, 13vh, 150px); }
+  :root .sr-root.sr-root--gifting .sr-center-label { bottom: 88px; }
+  :root .sr-root .sr-drag-hint { bottom: 56px; }
 }
